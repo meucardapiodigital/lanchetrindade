@@ -305,7 +305,7 @@ dialog .ckl{display:flex!important;align-items:center;gap:8px;color:var(--text)!
 <script>if(/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("embed");</script>
 <script type="module">
 /* true = demonstração (lançamentos ficam só neste navegador) · false = online (Firebase). Use o mesmo valor do painel e do cardápio. */
-const MODO_DEMO_FIN = true;
+const MODO_DEMO_FIN = false;
 const config = {  apiKey: "AIzaSyDEJS-Or6d5r_jW1msG9C1PUXRvMVGOKG8",  authDomain: "meucardapiodigital-ce935.firebaseapp.com",  projectId: "meucardapiodigital-ce935",  storageBucket: "meucardapiodigital-ce935.firebasestorage.app",  messagingSenderId: "659762312330",  appId: "1:659762312330:web:d195feea3b68c573822973"};const acesso = document.getElementById('acesso');const irPedidos = document.getElementById('irPedidos');
  document.getElementById('voltarPedidos').onclick = irPedidos.onclick = () => location.assign('./painel.html');
  const recarregar = document.getElementById('recarregarAcesso');recarregar.onclick = () => location.reload();const statusLogin = document.getElementById('statusLogin');const statusPainel = document.getElementById('statusPainel');const sairDoAcesso = document.getElementById('sairDoAcesso');const painels = document.querySelectorAll('body > aside, body > main');let sessao = null, gravando = false;const demora = 18000;const sdk = 'https://www.gstatic.com/firebasejs/10.12.2/';function iniciaDemo() {

@@ -542,7 +542,7 @@ body.sheetOn #triSay{bottom:60px}
    • Com FIREBASE_CONFIG  → MODO ONLINE (pedidos chegam no painel em qualquer aparelho)
    ===================================================================== */
 const LOJA_ID = "lanchetrindade";          // identificador da loja no banco (ex.: "conexaosabor")
-const MODO_DEMO = true;   /* true = demonstração (fica só neste navegador) · false = online (Firebase, loja real) */
+const MODO_DEMO = false;   /* true = demonstração (fica só neste navegador) · false = online (Firebase, loja real) */
 const FIREBASE_CONFIG = MODO_DEMO ? null : {
   apiKey: "AIzaSyDEJS-Or6d5r_jW1msG9C1PUXRvMVGOKG8",
   authDomain: "meucardapiodigital-ce935.firebaseapp.com",
@@ -773,7 +773,7 @@ const ART=(()=>{
 document.getElementById("artDefs").innerHTML=ART.DEFS;
 /* ======================= CONFIGURAÇÃO ======================= */
 let OFF={};
-let CONFIG={ whatsapp:"", endereco:"Manaus · AM",   /* ⚠️ CONFIRMAR com o cliente: WhatsApp (ex.: "5592988887777") e endereço da lanchonete */
+let CONFIG={ whatsapp:"5592994311151", endereco:"Av. Itacolomy, 259 · Armando Mendes",   /* confirmados pelo Lucas em 07/12/2026 */
   feriado_hoje:"NÃO",   // o Trindade não tem cardápio de fim de semana: a seção "fds" virou Pizzas
   feriados:[]};
 let ACOMP=[{id:"op1",nome:"Opção 1",itens:"",fds:false}];
@@ -1091,7 +1091,7 @@ async function enviaOnline(p,m){ if(ENVIANDO) return; const b=$("#send"), agora=
     cliente:{nome:p.nome, tel:p.tel}, modo:MODO==="entrega"?"entrega":MODO==="mesa"?"mesa":"balcao", mesa:MODO==="mesa"?MESA:"", end,
     itens:CART.map(l=>({n:l.n, det:l.det, q:l.q, p:l.pr})), subtotal:sub(), taxa:taxaE(), taxaCartao:taxaC(), total:Math.round((sub()+taxaC()+taxaE())*100)/100,
     pag:pagTxt, troco:PAG==="Dinheiro"?tr:"", obs:ob };
-  const zap=n=>`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msgZap(p,n,tr,ob))}`, uOk=zap(ped.num), uSo=zap("");
+  const zap=n=>`https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(msgZap(p,n,tr,ob))}`, uOk=zap(ped.num), uSo=zap("");
   ENVIANDO=true; b.disabled=true; b.innerHTML='<span class="sp"></span>Enviando…'; $("#sErr").style.display="none";
   try{ const id=await Promise.race([DB.criar(ped),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]);
     lsS("trindade_abrir",id); window.triFala&&triFala("Pedido na chapa! 🔥 Já já tá aí",4000); CART=[]; $("#obs").value=""; $("#troco").value=""; ENVIANDO=false; b.disabled=false; b.textContent="Enviar pedido"; upd(); hide(); acompanhar(id,ped.num,true);
@@ -1152,7 +1152,7 @@ function desenhaTrk(){ const bt=$("#trkBtn"), lst=MEUS.slice().reverse().filter(
     ${x.taxa?`<div><span>Taxa de entrega</span><span>${brl(x.taxa)}</span></div>`:""}${x.taxaCartao?`<div><span>Taxa do cartão</span><span>${brl(x.taxaCartao)}</span></div>`:""}
     <div class="t"><span>Total</span><span>${brl(x.total)}</span></div><small>💳 ${esc(x.pag)}${x.end?` · 🛵 ${esc(x.end.bairro)}`:x.modo==="mesa"?" · 🍽️ Mesa "+esc(x.mesa||""):" · 🏠 Retirada"}</small></div>
    ${podeEditar(x)&&!pend?`<button class="trkz ed" data-tedit="${x.id||TRKSEL}">✏️ Editar este pedido</button><small class="edh">Dá para acrescentar ou retirar itens enquanto o pedido está ${x.status==="recebido"?"aguardando a cozinha":"em preparo"}.</small>`:""}
-   <a class="trkz" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(`Olá! Sobre o meu pedido #${x.num} (${x.cliente.nome}).${/^Pix/.test(x.pag||"")?" Segue o comprovante do Pix.":""}`)}">💬 ${/^Pix/.test(x.pag||"")?"Enviar comprovante do Pix no WhatsApp":"Falar com o Lanche Trindade no WhatsApp"}</a>
+   <a class="trkz" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(`Olá! Sobre o meu pedido #${x.num} (${x.cliente.nome}).${/^Pix/.test(x.pag||"")?" Segue o comprovante do Pix.":""}`)}">💬 ${/^Pix/.test(x.pag||"")?"Enviar comprovante do Pix no WhatsApp":"Falar com o Lanche Trindade no WhatsApp"}</a>
    <button class="trkz nv" id="trkNovo">🛒 Fazer outro pedido</button>
    ${fim?`<button class="trkrm" data-trem="${TRKSEL}">Tirar este pedido da lista</button>`:""}`; }
 $("#trkBtn").onclick=()=>{ const at=MEUS.slice().reverse().find(m=>ativo(TRKS[m.id])); if(at) TRKSEL=at.id; desenhaTrk(); show("#trk"); };
@@ -1184,7 +1184,7 @@ async function salvaEdicao(){ if(ENVIANDO||!EDITP) return; const E=EDITP, x=E.x,
   const alt={ loja:LOJA_ID, tipo:"alteracao", alteraDe:E.id, num:x.num, dia:hojeISO(), criado:agora, status:"recebido", hist:{recebido:agora},
     cliente:x.cliente, modo:x.modo, mesa:x.mesa||"", end:x.end||null, itens:CART.map(l=>({n:l.n,det:l.det,q:l.q,p:l.pr})),
     subtotal:sb, taxa:x.taxa||0, taxaCartao:tc, total:Math.round((sb+tc+(x.taxa||0))*100)/100, pag:String(x.pag||"").replace(/=\s*R\$\s*[\d.,]+/,"= "+brl(tc)), troco:x.troco||"", obs:ob };
-  const wa=t=>`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t)}`, msg=msgAlt(alt);
+  const wa=t=>`https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(t)}`, msg=msgAlt(alt);
   ENVIANDO=true; b.disabled=true; b.innerHTML='<span class="sp"></span>Salvando…';
   try{ const aid=await Promise.race([DB.criar(alt),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]);
     const m=MEUS.find(y=>y.id===E.id); if(m){ m.alt=aid; meusSalva(); vigia(m); }
