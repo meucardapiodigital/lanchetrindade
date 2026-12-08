@@ -453,6 +453,7 @@ body.vLista .cols,body.vLista .tabs{display:none!important}body.vLista .lst{disp
  .mgrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.mesa{min-height:100px;padding:10px}.mesa .mn2{font-size:30px}.mesa .mt2{display:none}
 }
 @media(max-width:700px){.mn .top{display:flex}.sk{padding:2px 6px}.sk b{font-size:19px}.sk small{font-size:10.5px}.kpis{display:grid}.tbl td:nth-child(5),.tbl th:nth-child(5){display:none}}
+.va .vdel{color:#ef4444;border-color:rgba(239,68,68,.5)!important}
 /* 🏷️ desconto */
 .dsc{display:grid;gap:10px}.dsc .dl{display:flex;justify-content:space-between;font-size:15px}.dsc .dl.dt{font-size:18px;border-top:1px solid rgba(127,127,127,.3);padding-top:8px}
 .dsc .dl.dt b{color:#16a34a}.dtp,.drap{display:flex;gap:8px;flex-wrap:wrap}.dtp button,.drap button{flex:1;padding:10px;border-radius:10px;border:1.5px solid rgba(127,127,127,.4);background:transparent;color:inherit;font-weight:700}
@@ -647,7 +648,10 @@ const STATUS = {
   cancelado:{ t: "Cancelado",           i: "❌", d: "Fale com a gente pelo WhatsApp." }
 };
 const ETAPAS = modo => modo === "entrega" ? ["recebido","preparo","pronto","saiu","entregue"] : ["recebido","preparo","pronto","entregue"];
-const hojeISO = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Manaus"}).format(new Date());
+/* dia do EXPEDIENTE: o lanche funciona de madrugada, então pedido feito até as 6h da manhã conta no dia anterior (o painel não "vira" à meia-noite) */
+const VIRADA_H = 6;
+const hojeISO = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Manaus"}).format(new Date(Date.now() - VIRADA_H*3600e3));
+const ontemISO = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Manaus"}).format(new Date(Date.now() - VIRADA_H*3600e3 - 864e5));
 const novoNumero = () => String(Math.floor(1000 + Math.random()*9000));
 
 const DB = (() => {
@@ -662,7 +666,12 @@ const DB = (() => {
       modo: "online",
       async criar(p) { const ref = col.doc(); await ref.set({ ...p, id: ref.id }); return ref.id; },
       ouvir(id, cb) { return col.doc(id).onSnapshot(s => cb(s.exists ? s.data() : null), () => cb(null)); },
-      ouvirHoje(cb, erro) { return col.where("dia", "==", hojeISO()).onSnapshot(q => cb(q.docs.map(d => d.data())), erro); },
+      ouvirHoje(cb, erro) { const h = hojeISO(), o = ontemISO(), L = {}, abertos = p => !["entregue", "cancelado", "aplicada", "recusada"].includes(p.status);
+        const manda = () => { if (L[h] && L[o]) cb([...L[h], ...L[o].filter(abertos)]); };
+        const u1 = col.where("dia", "==", h).onSnapshot(q => { L[h] = q.docs.map(d => d.data()); manda(); }, erro);
+        const u2 = col.where("dia", "==", o).onSnapshot(q => { L[o] = q.docs.map(d => d.data()); manda(); }, () => { L[o] = []; manda(); });
+        return () => { u1(); u2(); }; },
+      excluir(id) { return col.doc(id).delete(); },
       status(id, st) { return col.doc(id).update({ status: st, ["hist." + st]: Date.now() }); },
       entrar(email, senha) { return FBAPP.auth().signInWithEmailAndPassword(email, senha); },
       sair() { return FBAPP.auth().signOut(); },
@@ -690,7 +699,8 @@ const DB = (() => {
     modo: "demo",
     async criar(p) { const id = "d" + Date.now().toString(36); grava([...ler(), { ...p, id }]); return id; },
     ouvir(id, cb) { return sub(() => cb(ler().find(p => p.id === id) || null)); },
-    ouvirHoje(cb) { return sub(() => cb(ler().filter(p => p.dia === hojeISO()))); },
+    ouvirHoje(cb) { return sub(() => cb(ler().filter(p => p.dia === hojeISO() || (p.dia === ontemISO() && !["entregue", "cancelado", "aplicada", "recusada"].includes(p.status))))); },
+    async excluir(id) { grava(ler().filter(p => p.id !== id)); },
     async status(id, st) { grava(ler().map(p => p.id === id ? { ...p, status: st, hist: { ...p.hist, [st]: Date.now() } } : p)); },
     async entrar(email, senha) { if (senha !== "1234") throw new Error("Senha incorreta"); ls.setItem(K + "_login", email || "demo"); },
     async sair() { ls.removeItem(K + "_login"); },
@@ -752,11 +762,17 @@ function iniciar(){ $("#login").style.display="none"; $("#app").style.display="b
   $("#modoP").className="pill "+(DB.modo==="demo"?"demo":"on"); $("#modoP").textContent=DB.modo==="demo"?"🧪 Demonstração":"🟢 Online";
   $("#bTeste").style.display=DB.modo==="demo"?"":"none";
   if("Notification" in window&&Notification.permission==="default") try{Notification.requestPermission()}catch(e){}
-  ligaOff(); ligaLoja();
+  ligaOff(); ligaLoja(); ligaPedidos(); }
+/* escuta os pedidos do expediente. Quando o expediente vira (6h da manhã), religa sozinho — antes o painel
+   ficava preso no dia em que foi aberto e os pedidos feitos depois da meia-noite não apareciam */
+let DIA_OUVINDO="";
+function ligaPedidos(){ DIA_OUVINDO=hojeISO();
   OFF&&OFF(); OFF=DB.ouvirHoje(lista=>{ lista.forEach(p=>{ if(p.alteraDe&&!p.alteracaoDe) p.alteracaoDe=p.alteraDe; }); ALTS=lista.filter(p=>p.alteracaoDe); lista=lista.filter(p=>!p.alteracaoDe); const antes=new Set(PED.map(p=>p.id)); PED=lista.sort((a,b)=>a.criado-b.criado);
     if(PRIMEIRA){ PRIMEIRA=false; lista.forEach(p=>IMPRESSOS.add(p.id)); } else if(AUTO){ lista.filter(p=>p.status==="recebido"&&!IMPRESSOS.has(p.id)).forEach(filaImprime); }
     PED.filter(p=>!antes.has(p.id)&&p.status==="recebido"&&antes.size).forEach(p=>{ if(document.hidden&&"Notification" in window&&Notification.permission==="granted") try{ new Notification(`Novo pedido #${p.num}`,{body:`${p.cliente.nome} · ${R(p.total)}`,icon:undefined}); }catch(e){} });
     desenha(); alarmeChk(); autoCancela(); }, ()=>semPermissao()); }
+const confereDia=()=>{ if(DIA_OUVINDO&&hojeISO()!==DIA_OUVINDO) ligaPedidos(); };
+setInterval(confereDia,60000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) confereDia(); });
 const ERRO=e=>e&&e.code==="permission-denied"?"Esta conta não tem permissão no painel do "+NOME_LOJA+". Saia e entre com o e-mail da loja.":"Não foi possível concluir. Verifique a internet e tente de novo.";
 async function semPermissao(){ const em=(firebase.auth&&FBAPP.auth().currentUser&&FBAPP.auth().currentUser.email)||"esta conta"; try{ await DB.sair(); }catch(e){}
   $("#app").style.display="none"; $("#itens").style.display="none"; $("#toque").classList.remove("on"); $("#login").style.display=""; $("#lEmail").value="lanchetrindade@gmail.com"; $("#lSenha").value="";
@@ -1115,7 +1131,7 @@ function via(p){ const h=p.hist||{}, tl=Object.keys(ETQ).filter(k=>h[k]).map(k=>
   <div class="vi">${p.itens.map(i=>`<div><span>${i.q}x ${esc(i.n)}${(i.det||[]).length?`<small>${esc(i.det.join(" · "))}</small>`:""}</span><span>${R(i.p*i.q)}</span></div>`).join("")}${p.taxa?`<div><span>Taxa de entrega</span><span>${R(p.taxa)}</span></div>`:""}${p.taxaCartao?`<div><span>Taxa do cartão</span><span>${R(p.taxaCartao)}</span></div>`:""}${p.desconto?`<div><span>🏷️ Desconto</span><span>− ${R(p.desconto)}</span></div>`:""}<div class="vt"><span>Total</span><span>${R(p.total)}</span></div></div>
   <div class="vc">💳 ${esc(p.pag)}${p.troco?` · troco para R$ ${esc(p.troco)}`:""}</div>${(p.pagamentos||[]).length?`<div class="vc">🧮 <b>Pago no balcão:</b> ${p.pagamentos.map(x=>`${R(x.v)} ${esc(x.fp)}${x.fp==="Dinheiro"&&x.troco?` (troco ${R(x.troco)})`:""}`).join(" · ")}</div>`:""}${p.obs?`<div class="vc">📝 ${esc(p.obs)}</div>`:""}
   ${tl?`<div class="vtl">${tl}</div>`:""}</div>
-  <div class="va"><button data-via="${p.id}">🖨️ Imprimir 2ª via</button>${p.status!=="cancelado"?`<button data-desc="${p.id}">🏷️ ${p.desconto?"Mudar desconto":"Dar desconto"}</button>`:""}<button data-calc="${p.id}">🧮 Dividir conta</button>${p.modo==="entrega"?`<button data-hz="${p.id}">💬 ${p.entregador?"Reenviar ao motoboy":"Enviar ao motoboy"}</button>`:""}</div></div>`; }
+  <div class="va"><button data-via="${p.id}">🖨️ Imprimir 2ª via</button>${p.status!=="cancelado"?`<button data-desc="${p.id}">🏷️ ${p.desconto?"Mudar desconto":"Dar desconto"}</button>`:""}<button data-calc="${p.id}">🧮 Dividir conta</button>${p.modo==="entrega"?`<button data-hz="${p.id}">💬 ${p.entregador?"Reenviar ao motoboy":"Enviar ao motoboy"}</button>`:""}<button class="vdel" data-del="${p.id}">🗑️ Excluir</button></div></div>`; }
 async function carregaHist(){ const d=$("#hData").value||hojeISO(); $("#hData").value=d; $("#hData").max=hojeISO(); $("#hRes").textContent="Carregando…";
   try{ HISTD=await pedidosDoDia(d); }catch(e){ $("#hRes").textContent=ERRO(e); $("#hLista").innerHTML=""; return; } desenhaHist(); }
 function desenhaHist(){ const d=$("#hData").value, base=d===hojeISO()?PED:HISTD, q=nk($("#hBusca").value), md=$("#hModo").value;
@@ -1123,6 +1139,16 @@ function desenhaHist(){ const d=$("#hData").value, base=d===hojeISO()?PED:HISTD,
   const ok=l.filter(p=>p.status!=="cancelado"), fat=ok.reduce((a,p)=>a+p.total,0);
   $("#hRes").innerHTML=`<b>${l.length}</b> pedido(s) em ${dataBR(d)} · faturamento <b>${R(fat)}</b>${l.length-ok.length?` · ${l.length-ok.length} cancelado(s)`:""}`;
   $("#hLista").innerHTML=l.map(via).join("")||`<div class="vazio">Nenhum pedido encontrado nesse dia.</div>`; }
+/* 🗑️ excluir pedido do histórico (ex.: pedidos de teste). Some do painel, dos relatórios e do financeiro. */
+async function excluiPedido(id,bt){ const p=achar(id); if(!p) return;
+  if(!confirm(`Excluir o pedido #${p.num} de ${p.cliente.nome} (${R(p.total)})?\n\nEle some do histórico, dos relatórios e do financeiro. Não dá para desfazer.`)) return;
+  if(bt) bt.disabled=true;
+  try{ if(!DB.excluir) throw new Error("offline"); await DB.excluir(id);
+    ALTS.filter(a=>a.alteracaoDe===id).forEach(a=>DB.excluir(a.id).catch(()=>{}));
+    if(window.EDICOES&&EDICOES.removeReceita) EDICOES.removeReceita(p).catch(e=>console.warn("financeiro",e));
+    PED=PED.filter(x=>x.id!==id); HISTD=HISTD.filter(x=>x.id!==id); MOTOD=MOTOD.filter(x=>x.id!==id); desenha(); desenhaHist(); toastS(`🗑️ Pedido #${p.num} excluído`,2400); }
+  catch(e){ if(bt) bt.disabled=false; alert(e&&e.code==="permission-denied"?"O Firebase não deixou excluir. É preciso liberar a exclusão de pedidos nas regras do Firestore para a conta da loja.":ERRO(e)); } }
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-del]"); if(b) excluiPedido(b.dataset.del,b); });
 $("#bHist").onclick=()=>mostra(VIEW==="hist"?"pedidos":"hist"); $("#hVolta").onclick=()=>mostra("pedidos");
 $("#hData").onchange=carregaHist; $("#hBusca").oninput=desenhaHist; $("#hModo").onchange=desenhaHist;
 
@@ -1206,7 +1232,8 @@ function imprimePlacas(ks){ if(!ks.length) return; const w=window.open("","placa
   w.document.open(); w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Placas das mesas · Lanche Trindade</title>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Plus+Jakarta+Sans:wght@600;800&display=swap" rel="stylesheet">
 <style>${PLACA_CSS}@page{size:A4;margin:6mm}html,body{margin:0;background:#fff}.pg{display:flex;flex-wrap:wrap;gap:4mm;justify-content:center;align-content:flex-start}.placa{font-size:1mm;break-inside:avoid;page-break-inside:avoid}
-.dica{font:600 13px Arial,sans-serif;color:#555;text-align:center;margin:6px 0 10px}@media print{.dica{display:none}}/* 🏷️ desconto */
+.dica{font:600 13px Arial,sans-serif;color:#555;text-align:center;margin:6px 0 10px}@media print{.dica{display:none}}.va .vdel{color:#ef4444;border-color:rgba(239,68,68,.5)!important}
+/* 🏷️ desconto */
 .dsc{display:grid;gap:10px}.dsc .dl{display:flex;justify-content:space-between;font-size:15px}.dsc .dl.dt{font-size:18px;border-top:1px solid rgba(127,127,127,.3);padding-top:8px}
 .dsc .dl.dt b{color:#16a34a}.dtp,.drap{display:flex;gap:8px;flex-wrap:wrap}.dtp button,.drap button{flex:1;padding:10px;border-radius:10px;border:1.5px solid rgba(127,127,127,.4);background:transparent;color:inherit;font-weight:700}
 .dtp button.on{background:#16a34a;border-color:#16a34a;color:#fff}#dVal{width:100%;padding:13px;border-radius:10px;font-size:18px;font-weight:700}
@@ -1248,7 +1275,7 @@ function abreDaLista(id){ const p=PED.find(x=>x.id===id); if(!p) return;
 
 /* ---- 🍽️ mesas: vermelha quando o cliente pede pelo QR Code, verde quando o balcão confirma o pagamento ---- */
 let ONTEM=[], ontemT=0, MESA_AB=null;
-const diaISO=t=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Manaus"}).format(new Date(t));
+const diaISO=t=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Manaus"}).format(new Date(t-VIRADA_H*3600e3));
 const horaMao=()=>+new Intl.DateTimeFormat("en-GB",{timeZone:"America/Manaus",hour:"2-digit",hour12:false}).format(new Date());
 /* a loja vira a noite (18h às 03h): depois da meia-noite as mesas abertas antes dela continuam ocupadas */
 async function carregaOntem(forca){ if($("#app").style.display!=="block") return; if(horaMao()>=12){ if(ONTEM.length){ ONTEM=[]; desenhaMesas(); } return; }

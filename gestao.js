@@ -130,7 +130,17 @@ async function ajustaReceita(p) {
   else if (DEMO) dSet("fin_registros", lsG("demo_fin_registros_" + ID, []).map(r => r.id === idUnico ? { ...r, valor: v } : r));
   return 1;
 }
-window.EDICOES = { api: API, ouvirCardapio: API.ouvirCardapio, ouvirFotos: API.ouvirFotos, ouvirMesas: API.ouvirMesas, lancaReceita, ajustaReceita };
+/* pedido excluído pelo dono: a venda dele sai do financeiro também */
+async function removeReceita(p) {
+  if (!p || !p.id || (!ON && !DEMO)) return 0;
+  const proj = (typeof FIREBASE_CONFIG !== "undefined" && FIREBASE_CONFIG && FIREBASE_CONFIG.projectId) || "demo";
+  const base = `AGC/${proj}/${ID}/${p.id}`, ids = [await idReceita(base)];
+  for (const fp of ["Pix", "Dinheiro", "Cartão de crédito", "Cartão de débito", "Outros"]) ids.push(await idReceita(base + "/" + fp));
+  let n = 0;
+  for (const id of ids) { if (!(await existeReg(id))) continue; if (ON) await FIN.doc(id).delete(); else if (DEMO) dSet("fin_registros", lsG("demo_fin_registros_" + ID, []).filter(r => r.id !== id)); n++; }
+  return n;
+}
+window.EDICOES = { api: API, ouvirCardapio: API.ouvirCardapio, ouvirFotos: API.ouvirFotos, ouvirMesas: API.ouvirMesas, lancaReceita, ajustaReceita, removeReceita };
 
 /* =====================================================================
    PAINEL DO DONO
