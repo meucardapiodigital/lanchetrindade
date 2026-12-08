@@ -455,6 +455,10 @@ async function salvaEX() {
 }
 
 /* ---------- dados da loja ---------- */
+const DIAS_S = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const PAGS_P = [["Pix", "Pix"], ["Débito", "Cartão de débito"], ["Crédito", "Cartão de crédito"], ["Dinheiro", "Dinheiro"]];
+const diaPag = (c, k, i) => { const d = c.pagDias && c.pagDias[k]; return !Array.isArray(d) || d.includes(i); };
+(() => { const s = document.createElement("style"); s.textContent = ".gpd{border-collapse:collapse;width:100%;margin:6px 0 4px;font-size:13px}.gpd th{font-weight:800;padding:4px 2px;text-align:center}.gpd td{padding:6px 2px;text-align:center;border-top:1px solid rgba(127,127,127,.25)}.gpd td:first-child{text-align:left;font-weight:700;white-space:nowrap;padding-right:6px}.gpd input{width:22px;height:22px;accent-color:#16a34a;margin:0}"; document.head.appendChild(s); })();
 function abreLoja() {
   if (naoPronto()) return; const c = M.config || {};
   abreM("🏪 Dados da loja", `
@@ -462,6 +466,10 @@ function abreLoja() {
     <label for="glEnd">Endereço (aparece no topo do cardápio)</label><input id="glEnd" value="${esc(c.endereco || "")}">
     <label for="glAv">Aviso no topo do cardápio <em style="font-weight:600">(opcional · ex.: Hoje tem feijoada!)</em></label><input id="glAv" value="${esc(c.aviso || "")}" maxlength="160">
     <label>Taxa da maquininha cobrada do cliente (%)</label><div class="grw l2" style="grid-template-columns:1fr 1fr"><input id="glTd" inputmode="decimal" value="${esc(R2(c.taxaDebito ?? 2))}" placeholder="Débito %"><input id="glTc" inputmode="decimal" value="${esc(R2(c.taxaCredito ?? 5))}" placeholder="Crédito %"></div><div class="gdica">Primeiro débito, depois crédito. Use 0 para não cobrar.</div>
+    <label for="glPix">💠 Chave Pix <em style="font-weight:600">(aparece no cardápio para o cliente copiar e colar)</em></label><input id="glPix" value="${esc((c.pix || {}).chave || "")}" placeholder="CPF, CNPJ, celular, e-mail ou chave aleatória">
+    <div class="grw l2" style="grid-template-columns:1fr 1fr"><input id="glPixN" value="${esc((c.pix || {}).nome || "")}" placeholder="Nome de quem recebe"><input id="glPixB" value="${esc((c.pix || {}).banco || "")}" placeholder="Banco (opcional)"></div><div class="gdica">Deixe a chave em branco para não mostrar Pix com chave no cardápio.</div>
+    <label>💳 Formas de pagamento aceitas em cada dia</label><div class="gdica" style="margin-top:0">Desmarque o dia em que a forma de pagamento não estiver disponível: ela some do cardápio nesse dia.</div>
+    <div style="overflow-x:auto"><table class="gpd"><tr><th></th>${DIAS_S.map(d => `<th>${d}</th>`).join("")}</tr>${PAGS_P.map(([k, n]) => `<tr><td>${n}</td>${DIAS_S.map((d, i) => `<td><input type="checkbox" data-pd="${k}" data-di="${i}"${diaPag(c, k, i) ? " checked" : ""} aria-label="${n} ${d}"></td>`).join("")}</tr>`).join("")}</table></div>
     <label for="glFds">Cardápio de fim de semana</label><select id="glFds">${[["AUTO", "Automático: sábado, domingo e feriados"], ["SIM", "Liberar hoje (ex.: feriado que não está na lista)"], ["NÃO", "Não liberar hoje"]].map(([v, t]) => `<option value="${v}"${String(c.feriado_hoje || "AUTO").toUpperCase() === v ? " selected" : ""}>${t}</option>`).join("")}</select>
     <div class="gerr" id="gfErr"></div><div class="gfb"><button class="big" id="glSalva">💾 Salvar dados da loja</button></div>`);
 }
@@ -472,6 +480,10 @@ async function salvaLoja() {
   const td = num($("#glTd").value), tc = num($("#glTc").value);
   if (!(td >= 0) || !(tc >= 0) || td > 20 || tc > 20) return err("Confira as taxas da maquininha (entre 0 e 20%).");
   const m = clone(M); m.config = { ...(m.config || {}), whatsapp: z, endereco: $("#glEnd").value.trim() || (m.config || {}).endereco || "", aviso: $("#glAv").value.trim(), taxaDebito: td, taxaCredito: tc, feriado_hoje: $("#glFds").value };
+  const chave = $("#glPix").value.trim(); m.config.pix = chave ? { chave, nome: $("#glPixN").value.trim(), banco: $("#glPixB").value.trim() } : null;
+  const pd = {}; PAGS_P.forEach(([k]) => { pd[k] = [...document.querySelectorAll(`[data-pd="${k}"]`)].filter(x => x.checked).map(x => +x.dataset.di); });
+  if (PAGS_P.every(([k]) => !pd[k].length)) return err("Deixe pelo menos uma forma de pagamento marcada.");
+  m.config.pagDias = pd;
   if (await salvaMenu(m, "✔ Dados da loja salvos")) fechaM();
 }
 

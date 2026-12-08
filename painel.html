@@ -764,7 +764,7 @@ desenhaAuto();
 const min=p=>Math.floor((Date.now()-p.criado)/60000);
 const AC_BT={recebido:[["preparo","Aceitar e preparar","prep"]],preparo:[["pronto","Marcar como pronto","pr"]],pronto:[["saiu","Saiu para entrega","sai"]],saiu:[["entregue","Entregue ✔",""]]};
 function card(p){ const nx=p.status==="pronto"&&p.modo!=="entrega"?[["entregue",p.modo==="mesa"?"Entregue na mesa ✔":"Cliente retirou ✔",""]]:AC_BT[p.status]||[], m=min(p), tel=String(p.cliente.tel||"").replace(/\D/g,"");
-  return `<div id="cd-${esc(p.id)}" class="cd k-${canalDe(p)}${p.status==="recebido"||altPend(p.id)?" novo":""}"><div class="ch"><span class="nm">#${esc(p.num)}</span><span class="md${p.modo==="entrega"?"":" ret"} k-${canalDe(p)}">${p.modo==="entrega"?"🛵 ENTREGA":p.modo==="mesa"?"🍽️ MESA "+esc(p.mesa||""):"🏪 BALCÃO"}</span>
+  return `<div id="cd-${esc(p.id)}" class="cd k-${canalDe(p)}${p.status==="recebido"||altPend(p.id)?" novo":""}"><div class="ch"><span class="nm">#${esc(p.num)}</span><span class="md${p.modo==="entrega"?"":" ret"} k-${canalDe(p)}">${p.modo==="entrega"?"🛵 ENTREGA":p.modo==="mesa"?"🍽️ MESA "+esc(p.mesa||""):p.ret?"🏠 RETIRADA":"🏪 BALCÃO"}</span>
     <span class="tm">${hm(p.criado)}<b class="${m>=45?"late":""}">${m<1?"agora":m+" min"}</b></span></div>
    <div class="cb"><div class="cl"><span>👤 ${esc(p.cliente.nome)}</span>${tel?`<a href="#" data-wa="${tel}" data-wt="${esc(`Olá, ${p.cliente.nome}! Aqui é do Lanche Trindade, sobre o seu pedido #${p.num}.`)}" title="Abrir conversa no WhatsApp">💬 ${esc(p.cliente.tel)}</a>`:""}</div>
     ${p.foraHorario?`<div class="ob">🕡 Pedido feito fora do horário</div>`:""}
@@ -845,7 +845,7 @@ $("#eApaga").onclick=()=>{ if(!confirm("Apagar o número do entregador salvo?"))
 $("#eNum").onkeydown=e=>{ if(e.key==="Enter") $("#eSalva").click(); };
 desenhaEnt();
 function msgZap(p){ const e=p.end, L=[];
-  L.push(p.modo==="entrega"?`🛵 *ENTREGA — Pedido #${p.num}*`:`🧾 *Pedido #${p.num}* — ${p.modo==="mesa"?"Mesa "+(p.mesa||""):"Retirada no balcão"}`);
+  L.push(p.modo==="entrega"?`🛵 *ENTREGA — Pedido #${p.num}*`:`🧾 *Pedido #${p.num}* — ${p.modo==="mesa"?"Mesa "+(p.mesa||""):p.ret?"Retirada no local":"Balcão"}`);
   L.push(`${NOME_LOJA} · ${hm(p.criado)}`,"");
   L.push(`👤 *Cliente:* ${p.cliente.nome}`); if(p.cliente.tel) L.push(`📞 *Telefone:* ${p.cliente.tel}`);
   if(e){ L.push("",`📍 *Endereço:* ${e.rua}${e.num?", nº "+e.num:""} — ${e.bairro}`); if(e.comp) L.push(`🏠 *Complemento:* ${e.comp}`); if(e.ref) L.push(`🔎 *Referência:* ${e.ref}`);
@@ -904,7 +904,7 @@ aplicaTema();
 let HISTD=[], MOTOD=[];
 const achar=id=>PED.find(x=>x.id===id)||HISTD.find(x=>x.id===id)||MOTOD.find(x=>x.id===id);
 async function pedidosDoDia(dia){ return dia===hojeISO()?PED.slice():(await DB.listarDia(dia)).filter(p=>!p.alteracaoDe); }
-const TIPO=p=>p.modo==="entrega"?"🛵 ENTREGA":p.modo==="mesa"?"🍽️ MESA "+esc(p.mesa||""):"🏪 BALCÃO";
+const TIPO=p=>p.modo==="entrega"?"🛵 ENTREGA":p.modo==="mesa"?"🍽️ MESA "+esc(p.mesa||""):p.ret?"🏠 RETIRADA":"🏪 BALCÃO";
 const ETQ={alterado:"Alterado",recebido:"Recebido",preparo:"Em preparo",pronto:"Pronto",enviado:"Enviado ao motoboy",saiu:"Saiu p/ entrega",entregue:"Finalizado",cancelado:"Cancelado",impresso:"Impresso"};
 
 /* ---- 🧮 dividir conta ---- */
@@ -1317,7 +1317,7 @@ function autoConecta(){ if(IMP.con==="bt") (IMP.btTipo!=="ble"&&navigator.serial
 
 /* nova versão da impressão: mesma comanda de antes, agora em formato de bobina e sem janela quando possível */
 function recibo(p,via2){ const o=[["c","Lanche Trindade",1,1]]; if(via2) o.push(["c","*** 2ª VIA ***",1]);
-  o.push(["c",`Pedido #${p.num} · ${hm(p.criado)}`],["c",p.modo==="entrega"?"ENTREGA":p.modo==="mesa"?"MESA "+(p.mesa||""):"BALCÃO",1,1],["hr"]);
+  o.push(["c",`Pedido #${p.num} · ${hm(p.criado)}`],["c",p.modo==="entrega"?"ENTREGA":p.modo==="mesa"?"MESA "+(p.mesa||""):p.ret?"RETIRADA":"BALCÃO",1,1],["hr"]);
   p.itens.forEach(i=>{ o.push(["r",`${i.q}x ${i.n}`,R(i.p*i.q),1]); (i.det||[]).forEach(d=>o.push(["d",d])); });
   o.push(["hr"],["r","Subtotal",R(p.subtotal)]); if(p.taxa) o.push(["r","Entrega",R(p.taxa)]); if(p.taxaCartao) o.push(["r","Taxa do cartão",R(p.taxaCartao)]); o.push(["r","TOTAL",R(p.total),1],["t",`Pagamento: ${p.pag}${p.troco?` (troco p/ R$ ${p.troco})`:""}`],["hr"]);
   o.push(["t",`${p.cliente.nome}${p.cliente.tel?" · "+p.cliente.tel:""}`,1]);
