@@ -313,6 +313,7 @@ body::before{background:
 @media (max-height:640px){#intro .guy{width:min(32vw,170px)}}
 /* personagem do canto: se abaixa enquanto o cliente rola o cardápio */
 #tri.baixo{transform:translateY(62%)}
+@media (max-width:480px){#tri{width:70px;height:96px}#triSay{left:64px;bottom:80px}}
 
 /* ---------- topo ---------- */
 html,body{overflow-x:clip}
@@ -381,6 +382,28 @@ nav.cats{background:rgba(27,16,10,.92);border-bottom:2px solid var(--or)}
 .cb.cbf.in .ad img.foto{transform:none}
 .cb.cbf .cd{padding:7px 9px 8px;min-height:3.9em}
 .cb.cbf .ft{font-size:14.5px}
+/* 🏷️ promoções */
+#lPro{display:grid;gap:16px}
+.promo{display:block;width:100%;text-align:left;border-radius:20px;overflow:hidden;background:linear-gradient(160deg,#3a1508,#140905);border:2px solid #f36f21;box-shadow:0 16px 34px rgba(0,0,0,.55),0 0 0 4px rgba(243,111,33,.15);position:relative}
+.promo .pf{position:relative;aspect-ratio:1/1;overflow:hidden;background:#140905}
+.promo .pf img.foto{width:100%;height:100%;object-fit:cover;object-position:center 55%;transform:scale(1.08);transition:transform 1.4s cubic-bezier(.2,.8,.2,1)}
+.promo.in .pf img.foto{transform:none}
+.promo .pq{position:absolute;top:12px;left:12px;background:linear-gradient(#ffd23f,#f2a20f);color:#3a1a05;font-family:Anton,Impact,sans-serif;letter-spacing:.08em;font-size:14px;padding:5px 12px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.promo.in .pq{animation:badge 2.6s .6s ease-in-out infinite}
+.promo .pt{padding:12px 14px 14px}
+.promo h3{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;line-height:1.1;color:#fff;letter-spacing:.02em}
+.promo .ds{font-size:14px;color:#ffe9d2;margin-top:5px;line-height:1.35}
+.promo .ds small{color:#f2c58a;font-size:12.5px}
+.promo .rw{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.promo .pv{font-family:Anton,Impact,sans-serif;font-size:32px;line-height:1;color:#ffd23f;text-shadow:0 2px 0 #7a2a06}
+.promo.lock{filter:grayscale(.85);opacity:.6}
+/* Trindade Grill: uma foto larga no topo e os pratos em cards só com nome, descrição e preço (a foto não tampa nada) */
+.grban{display:block;width:100%;height:auto;border-radius:16px;margin:0 0 14px;box-shadow:0 12px 26px rgba(0,0,0,.5),0 0 0 2px rgba(243,111,33,.5)}
+.dish.gr{padding:14px 16px;border-left:4px solid #f36f21}
+.dish.gr h3{font-size:21px}
+.dish.gr .ds{font-size:13.5px}
+.dish .ph{min-width:0}
+.dish .ph img.foto{max-width:100%}
 /* selo do Trindade Grill */
 .sh .grlogo{display:block;width:118px;height:118px;margin:0 auto 8px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #ffc21a,0 0 24px rgba(255,120,20,.55)}
 .sh.in .grlogo{animation:grPop .8s cubic-bezier(.2,1.5,.4,1) both}
@@ -502,15 +525,16 @@ body.sheetOn #triSay{opacity:0;pointer-events:none}
 </script>
 <main class="wrap">
   <nav class="cats"><div class="crow" id="cats">
-    <button class="chip on" data-go="s-esp">🔥 Combos</button><button class="chip" data-go="s-dia">🍔 Sanduíches</button><button class="chip" data-go="s-kik">🌭 Kikão</button>
+    <button class="chip on" data-go="s-pro">🏷️ Promoções</button><button class="chip" data-go="s-esp">🔥 Combos</button><button class="chip" data-go="s-dia">🍔 Sanduíches</button><button class="chip" data-go="s-kik">🌭 Kikão</button>
     <button class="chip" data-go="s-fds">🍕 Pizzas</button><button class="chip" data-go="s-sob">🥟 Pastéis e batatas</button><button class="chip" data-go="s-gri">🥩 Trindade Grill</button>
     <button class="chip" data-go="s-doc">🍰 Sobremesas</button><button class="chip" data-go="s-beb">🥤 Bebidas</button></div></nav>
+  <section class="sec" id="s-pro"><div class="sh reveal"><small>Aproveite</small><h2>Promoções</h2><div class="orn"><i></i></div><p>Ofertas especiais do Trindade</p></div><div id="lPro"></div></section>
   <section class="sec" id="s-esp"><div class="sh reveal"><small>Pra galera toda</small><h2>Combos</h2><div class="orn"><i></i></div><p>Toque no combo para pedir</p></div><div id="lEsp"></div></section>
   <section class="sec" id="s-dia"><div class="sh reveal"><small>Feito na chapa</small><h2>Sanduíches</h2><div class="orn"><i></i></div></div><div id="lDia"></div></section>
   <section class="sec" id="s-kik"><div class="sh reveal"><small>O cachorro-quente da casa</small><h2>Kikão</h2><div class="orn"><i></i></div></div><div id="lKik"></div></section>
   <section class="sec" id="s-fds"><div class="sh reveal"><small>Saindo do forno</small><h2>Pizzas</h2><div class="orn"><i></i></div><p id="fdsTxt"></p></div><div id="lFds"></div></section>
   <section class="sec" id="s-sob"><div class="sh reveal"><small>Sequinhos e crocantes</small><h2>Pastéis e Batatas</h2><div class="orn"><i></i></div><p>Escolha o sabor e a quantidade</p></div><div class="paper reveal" id="pSob"></div></section>
-  <section class="sec" id="s-gri"><div class="sh reveal"><img class="grlogo" src="fotos/grill-logo.jpg" alt="Trindade Grill · Picanha na chapa" loading="lazy"><small>Cardápio boa noite</small><h2>Trindade Grill</h2><div class="orn"><i></i></div><p>Acompanha arroz, macarrão, maionese, farofa e batata frita</p></div><div id="lGri"></div></section>
+  <section class="sec" id="s-gri"><div class="sh reveal"><img class="grlogo" src="fotos/grill-logo.jpg" alt="Trindade Grill · Picanha na chapa" loading="lazy"><small>Cardápio boa noite</small><h2>Trindade Grill</h2><div class="orn"><i></i></div><p>Acompanha arroz, macarrão, maionese, farofa e batata frita</p></div><img class="grban reveal" src="fotos/grill-banner.jpg" alt="Carnes na chapa do Trindade Grill" loading="lazy"><div id="lGri"></div></section>
   <section class="sec" id="s-doc"><div class="sh reveal"><small>Pra fechar com chave de ouro</small><h2>Sobremesas</h2><div class="orn"><i></i></div></div><div class="paper reveal" id="pDoc"></div></section>
   <section class="sec" id="s-beb"><div class="sh reveal"><small>Geladinhos</small><h2>Bebidas</h2><div class="orn"><i></i></div><p>Sucos, refrigerantes e água</p></div><div class="paper reveal" id="pBeb"></div></section>
   <div class="foot reveal"><div class="dl">🛵 Delivery · 🏠 Retirada no local</div><br><a class="zp" id="zap" target="_blank" rel="noopener">
@@ -816,18 +840,22 @@ let ACOMP=[{id:"op1",nome:"Opção 1",itens:"",fds:false}];
 let OPCIONAIS=[];
 let ADICIONAIS=[], VALOR_ADICIONAL=0;
 let PORCOES=[], VALORES_PORCAO=[5];
-/* Seções: "esp" = Combos · "dia" = Sanduíches · "kik" = Kikão · "fds" = Pizzas (Média/Grande) · "gri" = Trindade Grill. */
+/* Seções: "pro" = Promoções · "esp" = Combos · "dia" = Sanduíches · "kik" = Kikão · "fds" = Pizzas (Média/Grande) · "gri" = Trindade Grill. */
 let PRATOS=[], BEBIDAS=[], SOBREMESAS=[];
-/* versão do cardápio: o que o painel salvou numa versão mais antiga não substitui estes itens (os bairros e os dados da loja continuam valendo) */
-const MENU_VER=2;
+/* versão do cardápio: o que o painel salvou numa versão mais antiga não substitui estes itens (os dados da loja continuam valendo;
+   os bairros só valem a partir da versão 3, quando entraram os bairros e taxas passados pelo dono em 08/12/2026) */
+const MENU_VER=3;
 /* cardápio do Lanche Trindade (artes enviadas pelo dono em 08/12/2026: mesma ordem e mesmos preços).
    Daqui para frente quem manda é o painel (🍽️ Editar cardápio). */
 (()=>{ const C=(n,p,img,d,tag)=>({s:"esp",n,p,img,d,...(tag?{tag}:{})}), S=(n,p,img,d,tag)=>({s:"dia",n,p,img,d:d||ART.desc(img),...(tag?{tag}:{})}),
     K=(n,p,img,d)=>({s:"kik",n,p,img,d:d||""}), P=(n,m,g,img,d)=>({s:"fds",n,img,d,tam:[["Média",m],["Grande",g]]}),
     GR=(n,p,d)=>({s:"gri",n,p,img:"fotos/grill-carne.jpg",d,fixo:"Arroz, Macarrão, Maionese, Farofa, Batata frita"}), F=n=>`fotos/combo-${String(n).padStart(2,"0")}.jpg`;
-  const SUCO=["Maracujá","Acerola","Goiaba","Cupuaçu"];
+  const SUCO=["Maracujá","Acerola","Goiaba","Cupuaçu"], PR=(n,p,img,d,x)=>({s:"pro",n,p,img,d,...(x||{})});
   const B={
   pratos:[
+    PR("Combo Família",59.99,"fotos/promo-combo-familia.jpg","4 X-Salada + 3 Kikão + 1 refri"),
+    PR("Combo Família Turbo",69.99,"fotos/promo-combo-familia-turbo.jpg","3 X-Salada + 3 Kikão + batata frita com bacon e calabresa"),
+    PR("Pizza Grande + Refri + Batata",50,"fotos/promo-pizza-refri-batata.jpg","Pizza grande + refrigerante + batata frita",{sab:["Calabresa","Portuguesa","Mussarela","4 Queijos"],sabMax:2}),
     C("Combo 1",20,F(1),"1 X-Salada + batata 180 ml + 1 refri lata"),
     C("Combo 2",30,F(2),"2 X-Salada + 1 Coca-Cola 1 L"),
     C("Combo 3",35,F(3),"3 X-Salada + 1 Regente 1,5 L"),
@@ -930,13 +958,13 @@ function renderAll(){
 $("#addrT").textContent=CONFIG.endereco; $("#addr").href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(/manaus/i.test(CONFIG.endereco)?CONFIG.endereco:CONFIG.endereco+", Manaus - AM");
 $("#zap").href="https://wa.me/"+CONFIG.whatsapp; $("#zapT").textContent=fmtTel(CONFIG.whatsapp); $("#zap").style.display=CONFIG.whatsapp?"":"none";
 const ehDoce=g=>/sobremesa|doce/i.test(g[0]), SOB1=SOBREMESAS.filter(g=>!ehDoce(g)), SOB2=SOBREMESAS.filter(ehDoce);
-["dia","esp","fds","kik","gri"].forEach(k=>{ const s=$("#s-"+k); if(s) s.hidden=!PRATOS.some(p=>p.s===k); }); $("#s-sob").hidden=!SOB1.length; $("#s-doc").hidden=!SOB2.length; $("#s-beb").hidden=!BEBIDAS.length;
+["pro","dia","esp","fds","kik","gri"].forEach(k=>{ const s=$("#s-"+k); if(s) s.hidden=!PRATOS.some(p=>p.s===k); }); $("#s-sob").hidden=!SOB1.length; $("#s-doc").hidden=!SOB2.length; $("#s-beb").hidden=!BEBIDAS.length;
 $$(".chip").forEach(c=>{ const s=document.getElementById(c.dataset.go); c.hidden=!s||s.hidden; });
 $("#fdsTxt").textContent="Média ou grande, sai quentinha";
 /* o Trindade não tem prato com acompanhamento nem cardápio de fim de semana: tudo é item direto */
 PRATOS.forEach((p,i)=>{ if(p.offPlan===undefined) p.offPlan=!!p.off; p.off=p.offPlan||!!OFF["Pratos|"+p.n]; p.id="p"+i; p.tipo="esp"; p.fdsLock=false; p.lock=!!p.off; p.tams=p.tam||[["Unidade",p.p]]; p.min=Math.min(...p.tams.map(t=>t[1])); });
-dishHTML=(p,i)=>`<button class="dish reveal${p.s==="fds"?" pz":""}${p.lock?" lock":""}" style="--d:${(i%3)*.06}s" data-open="${p.id}">
-  <div class="ph">${artHTML(p.img,p.n)}</div>
+dishHTML=(p,i)=>`<button class="dish reveal${p.s==="fds"?" pz":""}${p.s==="gri"?" gr":""}${p.lock?" lock":""}" style="--d:${(i%3)*.06}s" data-open="${p.id}">
+  ${p.s==="gri"&&!FOTOS[p.img]?"":`<div class="ph">${artHTML(p.img,p.n)}</div>`}
   <div class="tx"><h3>${esc(p.n)}</h3><div class="ds">${esc(p.d||"")}</div>
   <div class="rw">${p.tams.length>1?`<span class="tams">${p.tams.map(t=>`<span class="pr"><small>${esc(t[0])}</small>${brl(t[1])}</span>`).join("")}</span>`:`<span class="pr">${brl(p.min)}</span>`}<span class="go">${p.off?"Esgotado hoje":"Pedir →"}</span></div></div>
   ${p.tag&&!p.off?`<span class="wk">${esc(p.tag)}</span>`:""}</button>`;
@@ -960,6 +988,11 @@ $("#lDia").innerHTML=PRATOS.filter(p=>p.s==="dia").map(dishHTML).join("");
 $("#lFds").innerHTML=PRATOS.filter(p=>p.s==="fds").map(dishHTML).join("");
 $("#lKik").innerHTML=PRATOS.filter(p=>p.s==="kik").map(dishHTML).join("");
 $("#lGri").innerHTML=PRATOS.filter(p=>p.s==="gri").map(dishHTML).join("");
+/* 🏷️ promoções: card grande com a foto inteira, nome, o que vem e o preço bem visível */
+$("#lPro").innerHTML=PRATOS.filter(p=>p.s==="pro").map((p,i)=>`<button class="promo reveal${p.lock?" lock":""}" style="--d:${(i%2)*.08}s" data-open="${p.id}">
+  <div class="pf">${artHTML(p.img,p.n)}<span class="pq">PROMOÇÃO</span></div>
+  <div class="pt"><h3>${esc(p.n)}</h3><div class="ds">${esc(p.d||"")}${p.sab?`<br><small>Sabores: ${esc(p.sab.join(", "))}</small>`:""}</div>
+  <div class="rw"><span class="pv">${brl(p.min)}</span><span class="go">${p.off?"Esgotado hoje":"Pedir →"}</span></div></div></button>`).join("");
 SIMPLES={}; sid=0;
 paper=(gs,K)=>gs.map(([t,its])=>[t,its.map(x=>x[2]?[x[0],x[1],x[2].filter(f=>!OFF["Sabores|"+x[0]+"|"+f])]:x).filter(x=>!OFF[K+"|"+x[0]]&&(!x[2]||x[2].length))]).filter(g=>g[1].length).map(([t,its])=>`<div class="pg"><h4>${esc(t)}</h4>${its.map(([n,pr,fl])=>{ const id="b"+(sid++); SIMPLES[id]={n,pr,fl};
   return `<button class="row lin${fl?" star":""}" data-simple="${id}" style="transition-delay:${(sid%8)*.05}s"><span>${esc(n)}${fl?`<br><small>${esc(fl.join(" · "))}</small>`:""}</span><span class="dt"></span><b>${brl(pr)}</b><span class="ad">+</span></button>`; }).join("")}</div>`).join("");
@@ -1064,6 +1097,9 @@ function drawP(){ const p=CUR.p, uo=usaOp(p), nOpc=uo?2:(p.opc||0), semAc=uo&&!A
   $("#dC").innerHTML=`<h2>${esc(p.n)}</h2><p class="dsc">${esc(p.d||"")}</p>
   ${p.off?`<div class="notice">Este prato acabou por hoje.</div>`:p.fdsLock?`<div class="notice">Este prato sai somente aos sábados, domingos e feriados.</div>`:""}
   ${p.tams.length>1?`<div class="blk"><h4>Escolha a opção <span class="req">Obrigatório</span></h4><div class="ops">${p.tams.map((t,i)=>`<button class="op${SEL.t===i?" on":""}" data-t="${i}"><span class="l"><span class="rd"></span><b>${esc(t[0])}</b></span><span class="p">${brl(t[1])}</span></button>`).join("")}</div></div>`:""}
+  ${p.sab?(()=>{ const sb=SEL.sb||[], mx=p.sabMax||1, nm=x=>esc(String(x).replace(/^Pizza\s+/i,""));
+     return `<div class="blk"><h4>Sabor da pizza <span class="${sb.length?"ok":"req"}">${sb.length?sb.length+"/"+mx+" ✓":mx>1?"Escolha 1 ou "+mx:"Escolha 1"}</span></h4><div class="chips">${p.sab.map(f=>`<button class="ck${sb.includes(f)?" on":""}" data-sb="${esc(f)}">${esc(f)}</button>`).join("")}</div>
+     <p style="color:var(--muted);font-size:13px;margin-top:10px">${sb.length===2?`🍕 Meio a meio: metade <b>${nm(sb[0])}</b> + metade <b>${nm(sb[1])}</b>.`:mx>1?"Pode escolher 1 sabor ou 2 sabores (meio a meio).":""}</p></div>`; })():""}
   ${uo?`<div class="blk"><h4>Acompanhamento <span class="req">Escolha 1</span></h4><div class="ops">${ACOMP.map(a=>{ const esg=acEsg(a), off=acOff(a);
      return `<button class="op${SEL.a===a.id?" on":""}" data-a="${a.id}" ${off?"disabled":""}><span class="l"><span class="rd"></span><span><b>${a.nome}</b><small>${a.itens}${esg?" · esgotado hoje":off?" · só sáb, dom e feriados":""}</small></span></span></button>`; }).join("")}</div>
      ${p.extra?`<div class="fix" style="margin-top:10px">${lista(p.extra).map(x=>`<div>${esc(x)}</div>`).join("")}</div>`:""}</div>`:""}
@@ -1078,7 +1114,8 @@ function drawP(){ const p=CUR.p, uo=usaOp(p), nOpc=uo?2:(p.opc||0), semAc=uo&&!A
      <p class="mm" style="color:var(--muted);font-size:13px;margin-top:10px">${SEL.m?`🍕 Metade <b>${esc(p.n.replace(/^Pizza\s+/i,""))}</b> + metade <b>${esc(SEL.m.replace(/^Pizza\s+/i,""))}</b>. Vale o preço do sabor mais caro: <b>${brl(Math.max(p.tams[SEL.t][1],meioPr(p)))}</b>.`:"Quer 2 sabores? Toque no segundo sabor. Vale o preço do sabor mais caro. Sem escolher, a pizza vem inteira."}</p></div>`:""}
   <div class="blk"><h4>Observação</h4><input class="inp" id="dObs" placeholder="Ex.: sem cebola, sem tomate" value="${esc(SEL.obs||"")}"></div>`;
   const pr=Math.max(p.tams[SEL.t][1],meioPr(p))+SEL.x.length*VALOR_ADICIONAL+porTot(); $("#qn").textContent=Q; $("#addP").textContent=brl(pr*Q);
-  $("#addT").textContent=!ABERTO?"Indisponível agora":p.off?"Esgotado hoje":p.lock?"Só fim de semana":semAc?"Acompanhamento esgotado hoje":falta?"Escolha pelo menos 1 opcional":"Adicionar"; $("#addB").classList.toggle("dis",!ABERTO||p.lock||semAc||!!falta); }
+  $("#addT").textContent=!ABERTO?"Indisponível agora":p.off?"Esgotado hoje":p.lock?"Só fim de semana":semAc?"Acompanhamento esgotado hoje":falta?"Escolha pelo menos 1 opcional":semSab(p)?"Escolha o sabor":"Adicionar"; $("#addB").classList.toggle("dis",!ABERTO||p.lock||semAc||!!falta||semSab(p)); }
+const semSab=p=>!!(p&&p.sab&&p.sab.length&&!(SEL.sb||[]).length);
 /* 🍕 meio a meio: as pizzas (seção "fds", Média/Grande) podem levar metade de outro sabor; vale o preço do sabor mais caro no mesmo tamanho
    (ex.: Média ½ Calabresa R$ 25 + ½ Frango Catupiry R$ 40 = R$ 40) */
 const ehPizza=p=>!!p&&p.s==="fds";
@@ -1092,6 +1129,7 @@ function drawS(){ const s=CUR.s, esgS=!!s.fl&&!s.fl.length; $(".sheet#det .hi").
   $("#qn").textContent=Q; $("#addP").textContent=brl(s.pr*Q); $("#addT").textContent=!ABERTO?"Indisponível agora":esgS?"Esgotado hoje":"Adicionar"; $("#addB").classList.toggle("dis",!ABERTO||esgS); }
 $("#dC").addEventListener("click",e=>{ const t=e.target.closest("[data-t]"),a=e.target.closest("[data-a]"),o=e.target.closest("[data-o]"),f=e.target.closest("[data-f]"),x=e.target.closest("[data-x]"),bn=e.target.closest("[data-pt],[data-pv]"),mm=e.target.closest("[data-m]");
   if(mm) SEL.m=SEL.m===mm.dataset.m?"":mm.dataset.m;
+  const sbB=e.target.closest("[data-sb]"); if(sbB&&CUR&&CUR.p){ const v=sbB.dataset.sb, mx=CUR.p.sabMax||1, l=(SEL.sb||[]).slice(), i=l.indexOf(v); if(i>=0) l.splice(i,1); else { l.push(v); while(l.length>mx) l.shift(); } SEL.sb=l; const ob=$("#dObs"); if(ob) SEL.obs=ob.value; drawP(); return; }
   if(bn&&bn.dataset.pt){ SEL.pt=bn.dataset.pt; } else if(bn){ const v=+bn.dataset.pv; SEL.por[SEL.pt]=SEL.por[SEL.pt]===v?0:v; }
   if(x){ const v=x.dataset.x,i=SEL.x.indexOf(v); if(i>=0) SEL.x.splice(i,1); else SEL.x.push(v); }
   if(t){SEL.t=+t.dataset.t; if(!usaOp(CUR.p)){ SEL.o=[]; SEL.por={}; SEL.pt=""; } if(!SEL.a) SEL.a=acPrim(); } if(a&&!a.disabled){SEL.a=a.dataset.a;} if(f){SEL.f=f.dataset.f;}
@@ -1103,11 +1141,13 @@ let CART=[];
 $("#addB").onclick=()=>{ if(!ABERTO) return; let item;
   if(CUR.k==="p"){ const p=CUR.p, uo=usaOp(p), nOpc=uo?2:(p.opc||0); if(p.lock) return; if(uo&&!ACOMP.some(a=>a.id===SEL.a&&!acOff(a))) return;
     if(nOpc&&SEL.o.length<1){ $(".chips")?.scrollIntoView({behavior:"smooth",block:"center"}); return; }
+    if(semSab(p)){ $("[data-sb]")?.scrollIntoView({behavior:"smooth",block:"center"}); return; }
     const t=p.tams[SEL.t], det=[]; if(p.tams.length>1) det.push(t[0]); if(t[2]) det.push("Acompanha: "+t[2]);
     if(uo){ const a=ACOMP.find(x=>x.id===SEL.a); det.push(`${a.nome}: ${a.itens}`); }
     if(SEL.o.length) det.push("Opcionais: "+SEL.o.join(", "));
     if(SEL.x.length) det.push(`Adicionais (+${brl(VALOR_ADICIONAL)} cada): `+SEL.x.join(", ")); Object.entries(SEL.por).forEach(([n,v])=>{ if(v) det.push(`Porção de ${n.toLowerCase()}: ${brl(v)}`); }); const ob=($("#dObs")?.value||"").trim(); if(ob) det.push("Obs.: "+ob);
     const meio=SEL.m&&meioOps(p).some(o=>o.n===SEL.m)?SEL.m:""; if(meio) det.unshift(`Meio a meio: ½ ${p.n.replace(/^Pizza\s+/i,"")} + ½ ${meio.replace(/^Pizza\s+/i,"")}`);
+    if(p.sab&&(SEL.sb||[]).length) det.unshift(SEL.sb.length>1?`Pizza meio a meio: ½ ${SEL.sb[0]} + ½ ${SEL.sb[1]}`:`Sabor da pizza: ${SEL.sb[0]}`);
     item={n:meio?"Pizza meio a meio":p.n,pr:Math.max(t[1],meio?meioPr(p):0)+SEL.x.length*VALOR_ADICIONAL+porTot(),det}; }
   else { const s=CUR.s; if(s.fl&&(!s.fl.length||!s.fl.includes(SEL.f))) return; item={n:s.n,pr:s.pr,det:s.fl?["Sabor: "+SEL.f]:[]}; }
   const key=item.n+"|"+item.det.join("|"), ex=CART.find(l=>l.key===key); if(ex) ex.q+=Q; else CART.push({...item,key,q:Q});
@@ -1135,8 +1175,9 @@ function upd(){ const n=CART.reduce((s,l)=>s+l.q,0); $("#cN").textContent=n; $("
   if(!n&&!EDITP&&$("#cart").classList.contains("show")) hide(); }
 /* ---- locais de entrega e taxas ---- */
 const LOCAIS=[
- /* ⚠️ exemplo para a demonstração: trocar pelos bairros e taxas reais da King (o dono também edita no painel › Bairros e taxas) */
- {g:"Entrega por distância",l:[["Até 2 km da lanchonete",5],["De 2 a 4 km",8],["De 4 a 6 km",12]]}];
+ /* bairros e taxas passados pelo dono em 08/12/2026 (ele também edita no painel › Bairros e taxas) */
+ {g:"Bairros atendidos",l:[["Armando Mendes",5],["Zumbi",6],["São José",10],["Grande Vitória",10],["Novo Aleixo",10],["Coroado",10],["Ouro Verde",10],["Mutirão",15],["Conjunto Lula",10],
+   ["Colônia Antônio Aleixo",15],["Conjunto Industriário",6],["Comunidade da Sharp",6],["Novo Reino",12],["Castanheira",8]]}];
 const LOC_MAP={};
 function refazLoc(){ Object.keys(LOC_MAP).forEach(k=>delete LOC_MAP[k]); LOCAIS.forEach(G=>(G.l||[]).forEach(x=>{ const [n,t]=Array.isArray(x)?x:[x,G.t]; LOC_MAP[n]={n,t:+t||0,c:!!G.c,g:G.g}; }));
   const ts=Object.values(LOC_MAP).map(x=>x.t).filter(t=>t>0), d=document.getElementById("dlP"); if(d) d.textContent=ts.length?"🛵 Delivery a partir de "+brl(Math.min(...ts)):"🛵 Delivery"; }
@@ -1306,7 +1347,7 @@ function aplicaMenu(m){ if(!m||typeof m!=="object") return; const A=Array.isArra
   if(A(m.opcionais)) OPCIONAIS=m.opcionais.filter(Boolean); if(A(m.adicionais)) ADICIONAIS=m.adicionais.filter(Boolean);
   if(m.valorAdicional>=0) VALOR_ADICIONAL=+m.valorAdicional; if(A(m.porcoes)) PORCOES=m.porcoes.filter(x=>A(x)&&x[0]);
   if(A(m.valoresPorcao)&&m.valoresPorcao.length) VALORES_PORCAO=m.valoresPorcao.map(Number).filter(v=>v>0); }
-  if(A(m.locais)&&m.locais.length){ LOCAIS.splice(0,LOCAIS.length,...m.locais); refazLoc(); LOC=(LOC&&LOC_MAP[LOC.n])||(PF.loc&&LOC_MAP[PF.loc])||null; if(LOC) TIPO=LOC.c?"cond":"casa"; }
+  if((+m.ver||0)>=MENU_VER&&A(m.locais)&&m.locais.length){ LOCAIS.splice(0,LOCAIS.length,...m.locais); refazLoc(); LOC=(LOC&&LOC_MAP[LOC.n])||(PF.loc&&LOC_MAP[PF.loc])||null; if(LOC) TIPO=LOC.c?"cond":"casa"; }
   const c=m.config||{}; if(c.whatsapp) CONFIG.whatsapp=String(c.whatsapp).replace(/\D/g,""); if(c.endereco) CONFIG.endereco=c.endereco; if(c.feriado_hoje) CONFIG.feriado_hoje=c.feriado_hoje;
   if(c.taxaDebito>=0) TAXA_CARTAO["Débito"]=+c.taxaDebito; if(c.taxaCredito>=0) TAXA_CARTAO["Crédito"]=+c.taxaCredito; AVISO=c.aviso||"";
   renderAll(); setStatus(true,AVISO); if($("#cart").classList.contains("show")) drawC(); else upd(); }

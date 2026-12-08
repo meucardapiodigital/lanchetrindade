@@ -567,6 +567,8 @@ function mountLogo(el,o){ o=o||{}; el.classList.add("lg3d"); el.classList.add(o.
   <div class="isec" id="iBaudS"><small>Velocidade da porta (baud)</small><select id="iBaud"><option>9600</option><option>19200</option><option>38400</option><option>115200</option></select></div>
   <div class="ist" id="iSt"></div>
   <div class="cbar"><button id="iConecta">🔗 Conectar impressora</button><button id="iTeste">🧾 Imprimir teste</button></div>
+  <div class="idesc" id="iBtAj" style="margin-top:10px"><button class="tb" id="iBle" style="margin-bottom:8px">📡 Não apareceu? Buscar impressora Bluetooth BLE</button>
+    <div><b>Se a impressora não aparecer na lista:</b><br>1️⃣ Ligue a impressora e deixe perto do aparelho.<br>2️⃣ <b>Pareie a impressora</b> no Bluetooth do celular ou do computador (Configurações › Bluetooth › parear; se pedir senha, use <b>0000</b> ou <b>1234</b>).<br>3️⃣ No celular Android, deixe a <b>Localização</b> ligada e permita "Dispositivos por perto" para o Chrome.<br>4️⃣ Volte aqui e toque em <b>Buscar impressora Bluetooth</b>. Escolha a impressora uma vez só: depois as comandas saem sozinhas, sem perguntar nada.</div></div>
   <details class="idet" id="iKiosk"><summary>Cabo USB: imprimir direto, sem a janela do navegador</summary><ol>
     <li>No Windows, deixe a impressora de bobina como <b>impressora padrão</b> (Configurações › Impressoras › Definir como padrão) e, nas preferências dela, escolha o papel de bobina (80 mm ou 58 mm).</li>
     <li>Feche o Chrome. Clique com o botão direito no atalho do Chrome › <b>Propriedades</b>. No campo <b>Destino</b>, no final (depois das aspas), dê um espaço e escreva <code>--kiosk-printing</code>. Clique em OK.</li>
@@ -1267,8 +1269,22 @@ async function btConecta(pedir){ if(!navigator.bluetooth) throw new Error("Este 
   for(const s of await srv.getPrimaryServices()){ let cs=[]; try{ cs=await s.getCharacteristics(); }catch(e){} ch=cs.find(c=>c.properties.writeWithoutResponse||c.properties.write); if(ch) break; }
   if(!ch) throw new Error("Essa impressora não aceitou impressão por Bluetooth.");
   if(!BT||BT.dev!==dev) dev.addEventListener("gattserverdisconnected",()=>{ if(BT) BT.ch=null; desenhaImp(); });
-  BT={dev,ch}; IMP.btId=dev.id; IMP.btNome=dev.name||"Impressora Bluetooth"; salvaImp(); return BT; }
-async function btEnvia(bytes){ if(!BT||!BT.ch||!BT.dev.gatt.connected) await btConecta(false); const ch=BT.ch, semR=ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse;
+  BT={dev,ch}; IMP.btTipo="ble"; IMP.btId=dev.id; IMP.btNome=dev.name||"Impressora Bluetooth"; salvaImp(); return BT; }
+/* Bluetooth clássico (SPP) — a maioria das impressoras térmicas de 58/80 mm. Elas NÃO aparecem na busca BLE;
+   aparecem pela porta serial Bluetooth do Chrome (precisa estar pareada no celular/computador). O navegador lembra a escolha. */
+const SPP="00001101-0000-1000-8000-00805f9b34fb"; let BTSP=null;
+const ehBtPorta=p=>{ try{ return !!p.getInfo().bluetoothServiceClassId; }catch(e){ return false; } };
+async function btClassico(pedir){ if(!navigator.serial) throw new Error("sem-serial");
+  if(BTSP&&BTSP.writable) return BTSP; let p=BTSP||(await navigator.serial.getPorts()).find(ehBtPorta);
+  if(!p){ if(!pedir) throw new Error("sem-impressora"); p=await navigator.serial.requestPort({filters:[{bluetoothServiceClassId:SPP}],allowedBluetoothServiceClassIds:[SPP]}); }
+  if(!p.writable){ try{ await p.open({baudRate:+IMP.baud||9600}); }catch(e){ if(!p.writable) throw e; } }
+  if(p!==BTSP) p.addEventListener("disconnect",()=>{ if(BTSP===p) BTSP=null; desenhaImp(); });
+  BTSP=p; IMP.btTipo="spp"; if(!IMP.btNome||pedir) IMP.btNome="Impressora Bluetooth"; salvaImp(); return p; }
+async function btClassicoEnvia(bytes){ for(let t=0;t<2;t++){ try{ const p=await btClassico(false), w=p.writable.getWriter();
+    try{ for(let i=0;i<bytes.length;i+=512){ await w.write(bytes.slice(i,i+512)); } } finally{ w.releaseLock(); } return; }
+  catch(e){ if(/sem-impressora|sem-serial/.test(e.message)||t) throw e; try{ await BTSP.close(); }catch(x){} BTSP=null; } } }
+async function btEnvia(bytes){ if(IMP.btTipo!=="ble"&&navigator.serial) return btClassicoEnvia(bytes);
+  if(!BT||!BT.ch||!BT.dev.gatt.connected) await btConecta(false); const ch=BT.ch, semR=ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse;
   for(let i=0;i<bytes.length;i+=100){ const p=bytes.slice(i,i+100); if(semR) await ch.writeValueWithoutResponse(p); else await ch.writeValue(p); await new Promise(r=>setTimeout(r,20)); } }
 /* porta COM / serial — Bluetooth pareado no Windows ou cabo USB-serial; o navegador lembra a porta */
 async function spPorta(pedir){ if(!navigator.serial) throw new Error("Este navegador não tem porta serial. Use o Google Chrome ou o Edge no computador.");
@@ -1278,26 +1294,26 @@ async function spEnvia(bytes){ const p=await spPorta(false), w=p.writable.getWri
 async function enviaESC(ops){ const b=opsESC(ops); if(IMP.con==="bt") return btEnvia(b); try{ await spEnvia(b); }catch(e){ if(/sem-impressora/.test(e.message)) throw e; try{ await SP.close(); }catch(x){} SP=null; await spEnvia(b); } }
 function bobina(rot,msg,err){ const b=$("#bob"); $("#bobT").textContent=msg||`Imprimindo na bobina ${IMP.larg} mm`; $("#bobS").textContent=err?"Toque em Conectar para imprimir o que ficou na fila":`${rot||""} · ${CON_NM[IMP.con]}`;
   b.classList.toggle("err",!!err); $("#bobC").style.display=err?"":"none"; b.classList.add("on"); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove("on"),err?10000:2600); }
-async function imprimeOps(ops,rot){ bobina(rot);
+async function imprimeOps(ops,rot){
   if(IMP.con!=="cabo"){ try{ await enviaESC(ops); }catch(e){ IMP_PEND.push([ops,rot]); bobina(rot,/sem-impressora/.test(e.message)?"⚠️ Impressora não conectada":"⚠️ A impressora não respondeu",true); desenhaImp(e); } return; }
   $("#rc").innerHTML=opsHTML(ops); await new Promise(r=>setTimeout(r,60)); window.print(); }
 async function conectaImp(){ const st=$("#iSt"); st.className="ist"; st.textContent="Conectando…";
-  try{ if(IMP.con==="bt"){ BT=null; await btConecta(true); } else if(IMP.con==="serial"){ if(SP){ try{ await SP.close(); }catch(e){} SP=null; } await spPorta(true); } desenhaImp();
+  try{ if(IMP.con==="bt"){ if(navigator.serial&&!conectaImp.ble){ if(BTSP){ try{ await BTSP.close(); }catch(e){} BTSP=null; } await btClassico(true); } else { BT=null; await btConecta(true); } } else if(IMP.con==="serial"){ if(SP){ try{ await SP.close(); }catch(e){} SP=null; } await spPorta(true); } desenhaImp();
     const f=IMP_PEND.splice(0); for(const [o,r] of f) await imprimeOps(o,r); }
-  catch(e){ desenhaImp(e.name==="NotFoundError"?null:e); } }
+  catch(e){ desenhaImp(e.name==="NotFoundError"?new Error(IMP.con==="bt"?"Nenhuma impressora escolhida. Veja as dicas abaixo (a impressora precisa estar ligada e pareada).":"Nenhuma porta escolhida."):e); } finally{ conectaImp.ble=false; } }
 function testeOps(){ return [["c","Lanche Trindade",1,1],["c","TESTE DE IMPRESSÃO",1],["hr"],["r","Bobina",IMP.larg+" mm"],["r","Conexão",CON_NM[IMP.con]],["r","1x Frango Frito","R$ 20,00"],["d","Opção 1: Arroz, feijão e macarrão"],["r","TOTAL","R$ 20,00",1],["hr"],["c","Tudo certo!"]]; }
 function desenhaImp(err){ $$("[data-icon]").forEach(b=>b.classList.toggle("on",b.dataset.icon===IMP.con)); $$("[data-ilarg]").forEach(b=>b.classList.toggle("on",+b.dataset.ilarg===+IMP.larg));
-  $("#iBaudS").style.display=IMP.con==="serial"?"":"none"; $("#iBaud").value=String(IMP.baud||9600); $("#iConecta").style.display=IMP.con==="cabo"?"none":""; $("#iKiosk").style.display=IMP.con==="cabo"?"":"none";
+  $("#iBaudS").style.display=IMP.con==="serial"?"":"none"; $("#iBaud").value=String(IMP.baud||9600); $("#iConecta").style.display=IMP.con==="cabo"?"none":""; $("#iConecta").textContent=IMP.con==="bt"?"🔍 Buscar impressora Bluetooth":"🔗 Conectar impressora"; $("#iBtAj").style.display=IMP.con==="bt"?"":"none"; $("#iKiosk").style.display=IMP.con==="cabo"?"":"none";
   $("#iDesc").innerHTML=IMP.con==="cabo"?"Usa a impressora de bobina instalada no computador (cabo USB). Para sair direto, sem a janela do navegador, siga o passo a passo abaixo (é feito uma vez só)."
-    :IMP.con==="bt"?"Para impressoras térmicas Bluetooth (as portáteis de 58 e 80 mm). Toque em <b>Conectar impressora</b> e escolha a impressora uma vez; depois as comandas saem sozinhas. Funciona no Chrome/Edge do computador e do celular Android."
+    :IMP.con==="bt"?"Para impressoras térmicas Bluetooth (58 e 80 mm). Toque em <b>Buscar impressora Bluetooth</b> e escolha a impressora uma vez; depois as comandas saem sozinhas, direto na impressora. Use o Google Chrome (celular Android ou computador)."
     :"Para impressora Bluetooth já pareada no Windows (aparece como porta COM) ou cabo USB-serial. Toque em <b>Conectar impressora</b> e escolha a porta uma vez; o painel lembra nas próximas vezes.";
   const st=$("#iSt"); let ok=false, t="";
   if(IMP.con==="cabo"){ ok=true; t="✅ Pronta: usando a impressora de bobina do computador"; }
-  else if(IMP.con==="bt"){ ok=!!(BT&&BT.ch&&BT.dev.gatt.connected); t=ok?`✅ Conectada: ${IMP.btNome||"Impressora Bluetooth"}`:IMP.btNome?`⚪ ${IMP.btNome}: toque em Conectar impressora`:"⚪ Nenhuma impressora escolhida: toque em Conectar impressora"; }
+  else if(IMP.con==="bt"){ ok=IMP.btTipo!=="ble"&&navigator.serial?!!(BTSP&&BTSP.writable):!!(BT&&BT.ch&&BT.dev.gatt.connected); t=ok?`✅ Conectada: ${IMP.btNome||"Impressora Bluetooth"}`:IMP.btNome?`⚪ ${IMP.btNome}: ligue a impressora e toque em Buscar impressora Bluetooth`:"⚪ Nenhuma impressora escolhida: toque em Buscar impressora Bluetooth"; }
   else { ok=!!SP; t=ok?"✅ Porta COM conectada":"⚪ Toque em Conectar impressora e escolha a porta"; }
   if(err&&!/sem-impressora/.test(err.message||"")){ st.className="ist er"; st.textContent="⚠️ "+(err.message||"Não foi possível conectar"); } else { st.className="ist"+(ok?" ok":""); st.textContent=t; }
   $("#bImp").textContent=`🖨️ Impressora · ${IMP.con==="cabo"?"cabo":IMP.con==="bt"?"Bluetooth":"COM"} ${IMP.larg}mm`; }
-function autoConecta(){ if(IMP.con==="bt") btConecta(false).then(()=>desenhaImp()).catch(()=>{}); if(IMP.con==="serial") spPorta(false).catch(()=>{}); }
+function autoConecta(){ if(IMP.con==="bt") (IMP.btTipo!=="ble"&&navigator.serial?btClassico(false):btConecta(false)).then(()=>desenhaImp()).catch(()=>{}); if(IMP.con==="serial") spPorta(false).catch(()=>{}); }
 
 /* nova versão da impressão: mesma comanda de antes, agora em formato de bobina e sem janela quando possível */
 function recibo(p,via2){ const o=[["c","Lanche Trindade",1,1]]; if(via2) o.push(["c","*** 2ª VIA ***",1]);
@@ -1331,6 +1347,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
     case "mmCopia": (navigator.clipboard?navigator.clipboard.writeText(d.url):Promise.reject()).then(()=>toastS("📋 Link da mesa copiado")).catch(()=>{ const i=$("#mmCorpo input"); i&&i.select(); }); return;
     case "bImp": desenhaImp(); $("#mImp").classList.add("on"); document.body.classList.remove("sbOpen"); return;
     case "iConecta": conectaImp(); return;
+    case "iBle": conectaImp.ble=true; conectaImp(); return;
     case "iTeste": imprimeOps(testeOps(),"Teste"); return;
     case "bobC": $("#bob").classList.remove("on"); if(IMP.con==="cabo"){ const f=IMP_PEND.splice(0); f.forEach(([o,r])=>imprimeOps(o,r)); } else conectaImp(); return;
     case "sbMenu": document.body.classList.toggle("sbOpen"); return; } });

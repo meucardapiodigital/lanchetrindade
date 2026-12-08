@@ -240,8 +240,8 @@ $("#gMdl").addEventListener("click", e => { if (e.target.id === "gMdl" || e.targ
    CARDÁPIO (o cardápio inteiro agora é do painel; a planilha foi desligada)
    ===================================================================== */
 let M = null, SALVO = false, BASE = null, IMGS = {}, FT = {}, PRONTO = false, baseP = null;
-const SEC = [["esp", "🔥 Combos"], ["dia", "🍔 Sanduíches"], ["kik", "🌭 Kikão"], ["fds", "🍕 Pizzas (tamanhos Média e Grande)"], ["gri", "🥩 Trindade Grill"]];   /* Lanche Trindade: nenhuma seção tem acompanhamento nem é só de fim de semana */
-const MENU_VER = 2;   /* igual ao MENU_VER do index.html: cardápio salvo numa versão mais antiga é trocado pelo novo (bairros e dados da loja ficam) */
+const SEC = [["pro", "🏷️ Promoções"], ["esp", "🔥 Combos"], ["dia", "🍔 Sanduíches"], ["kik", "🌭 Kikão"], ["fds", "🍕 Pizzas (tamanhos Média e Grande)"], ["gri", "🥩 Trindade Grill"]];   /* Lanche Trindade: nenhuma seção tem acompanhamento nem é só de fim de semana */
+const MENU_VER = 3;   /* igual ao MENU_VER do index.html: cardápio salvo numa versão mais antiga é trocado pelo novo (bairros e dados da loja ficam) */
 const secNome = s => (SEC.find(x => x[0] === s) || [, s])[1];
 const naoPronto = () => { if (PRONTO) return false; alert("Aguarde um instante: o cardápio ainda está carregando. Se demorar, confira a internet e recarregue a página."); return true; };
 
@@ -264,7 +264,7 @@ function usaMenu(m, salvo) { M = m; SALVO = salvo; PRONTO = true; montaCatalogo(
 API.ouvirCardapio(m => {
   if (m && Array.isArray(m.pratos) && m.pratos.length && (+m.ver || 0) >= MENU_VER) { usaMenu(m, true); return; }
   if (m && Array.isArray(m.pratos) && m.pratos.length) {   /* versão antiga: cardápio novo + bairros e dados da loja que o dono já salvou */
-    carregaBase().then(b => { const n = clone(b); if (Array.isArray(m.locais) && m.locais.length) n.locais = m.locais; n.config = Object.assign({}, n.config, m.config || {}); n.ver = MENU_VER; usaMenu(n, true); })
+    carregaBase().then(b => { const n = clone(b); /* bairros: os da versão 3 (08/12/2026) substituem os antigos */n.config = Object.assign({}, n.config, m.config || {}); n.ver = MENU_VER; usaMenu(n, true); })
       .catch(e => { console.warn(e); if (VIEW === "gcard") $("#gcLista").innerHTML = `<div class="vazio">Não consegui abrir o cardápio para editar. Recarregue a página.</div>`; });
     return;
   }
@@ -350,6 +350,7 @@ function leFP() {
   p.s = $("#gpS").value; p.n = $("#gpN").value; p.d = $("#gpD").value; p.tag = $("#gpT") ? $("#gpT").value : (p.tag || "");
   if (FP.modo === "un") p.p = $("#gpP").value; else FP.tam = $$("#gpTam .grw").map(r => [r.querySelector(".t1").value, r.querySelector(".t2").value, r.querySelector(".x3").value]);
   p.fixo = $("#gpA").value;
+  if ($("#gpSab")) { p.sab = lista($("#gpSab").value); p.sabMax = +$("#gpSabM").value || 1; }
   if ($("#gpO")) p.opc = +$("#gpO").value;
 }
 function desenhaFP() {
@@ -367,6 +368,8 @@ function desenhaFP() {
     <label for="gpA">${dia ? "Vem junto no prato <em style='font-weight:600'>(opcional · ex.: Limão, Farofa)</em>" : "Acompanha <em style='font-weight:600'>(separe por vírgula · ex.: Arroz, Feijão, Farofa)</em>"}</label><input id="gpA" value="${esc(dia ? (p.extra || "") : (p.fixo || ""))}">
     ${dia ? `<div class="gdica">Os pratos do dia já vêm com a escolha de <b>Opção 1 ou 2</b> e até <b>2 opcionais</b> (edite em 🍚 Acompanhamentos e extras).</div>`
       : `<label for="gpO">Opcionais que o cliente escolhe</label><select id="gpO">${[[0, "Nenhum"], [1, "Até 1 opcional"], [2, "Até 2 opcionais"]].map(([v, t]) => `<option value="${v}"${(+p.opc || 0) === v ? " selected" : ""}>${t}</option>`).join("")}</select>`}
+    <label for="gpSab">Sabores de pizza que o cliente escolhe <em style="font-weight:600">(opcional · separe por vírgula · ex.: Calabresa, Portuguesa)</em></label><input id="gpSab" value="${esc((p.sab || []).join(", "))}">
+    <label for="gpSabM">Quantos sabores ele pode escolher</label><select id="gpSabM">${[[1, "1 sabor"], [2, "Até 2 sabores (meio a meio)"]].map(([v, t]) => `<option value="${v}"${(+p.sabMax || 1) === v ? " selected" : ""}>${t}</option>`).join("")}</select>
     <div class="gerr" id="gfErr"></div>
     <div class="gfb"><button class="big" id="gpSalva">💾 Salvar no cardápio</button>${FP.i >= 0 ? `<button class="tb" id="gpDel" style="color:#ef4444">🗑️ Excluir prato</button>` : ""}</div>`);
 }
@@ -386,6 +389,7 @@ async function salvaPrato() {
     novo.tam = t;
   }
   const a = String(p.fixo || "").trim(); if (a) novo.fixo = a; if (+p.opc) novo.opc = +p.opc;
+  if (Array.isArray(p.sab) && p.sab.length) { novo.sab = p.sab; if (+p.sabMax > 1) novo.sabMax = +p.sabMax; }
   if (f.i >= 0) { const v = M.pratos[f.i]; if (v.esc12 && novo.tam) novo.esc12 = v.esc12; if (v.fixoSo !== undefined && novo.tam) novo.fixoSo = v.fixoSo; if (v.oculto) novo.oculto = true; }
   const b = $("#gpSalva"); b.disabled = true; b.textContent = "Salvando…";
   try {
