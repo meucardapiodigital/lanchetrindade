@@ -226,6 +226,8 @@ body.claro .cgr button{background:#fff}
 .cdin{display:none;align-items:end;gap:10px;margin-top:10px}.cdin.on{display:flex}.cdin label{flex:1;font-size:12.5px;font-weight:700;color:var(--mu)}
 .cdin input{display:block;width:100%;margin-top:4px;padding:11px 12px;border-radius:12px;border:1px solid var(--ln);background:#110505;color:var(--tx);font-size:16px}
 .cdin div{text-align:center;padding:6px 12px;border-radius:12px;background:rgba(34,197,94,.14);border:1px solid #22c55e}.cdin div small{display:block;font-size:11.5px;color:var(--mu);font-weight:700}.cdin div b{font-size:18px;color:#86efac}
+.cnotas{display:none;flex-wrap:wrap;gap:6px;margin-top:8px}.cnotas.on{display:flex}.cnotas button{flex:1;min-width:64px;padding:9px 6px;border-radius:10px;border:1px solid var(--ln);background:#110505;color:var(--tx);font-weight:800;font-size:14px;cursor:pointer}
+body.claro .cnotas button{background:#fff}.ccont{font-size:13px;font-weight:700;color:var(--mu);margin-top:6px}.ccont:empty{display:none}
 .cdin div.neg{background:rgba(239,68,68,.14);border-color:#ef4444}.cdin div.neg b{color:#fca5a5}
 #cHist{margin-top:12px}#cHist h4{font-size:14px;color:var(--y2);margin-bottom:6px}
 .chp{padding:9px 12px;border-radius:12px;border:1px solid var(--ln);margin-bottom:6px;font-size:13.5px}.chp b{display:block}.chp small{display:block;color:var(--mu);font-size:12px;line-height:1.4}
@@ -589,7 +591,9 @@ function mountLogo(el,o){ o=o||{}; el.classList.add("lg3d"); el.classList.add(o.
   <div class="cdiv"><span id="cBase">Dividir por</span><span class="cst"><button data-cp="-1" aria-label="Menos uma pessoa">−</button><b id="cPes">1</b><button data-cp="1" aria-label="Mais uma pessoa">+</button></span><span>pessoa(s) = <b id="cCada">R$ 0,00</b> cada</span></div>
   <div class="cfp"><small>Forma de pagamento desta pessoa</small>
     <div class="cfo"><button data-fp="Crédito">💳 Crédito</button><button data-fp="Débito">💳 Débito</button><button data-fp="Pix">⚡ Pix</button><button data-fp="Dinheiro">💵 Dinheiro</button></div>
-    <div id="cDin" class="cdin"><label>Valor recebido em dinheiro<input id="cRec" type="text" inputmode="decimal" placeholder="Ex.: 50,00" autocomplete="off"></label><div><small>Troco</small><b id="cTroco">R$ 0,00</b></div></div></div>
+    <div id="cDin" class="cdin"><label>Valor recebido em dinheiro<input id="cRec" type="text" inputmode="decimal" placeholder="Ex.: 50,00" autocomplete="off"></label><div><small>Troco</small><b id="cTroco">R$ 0,00</b></div></div>
+    <div id="cNotas" class="cnotas"><button data-nota="0">Valor exato</button><button data-nota="10">R$ 10</button><button data-nota="20">R$ 20</button><button data-nota="50">R$ 50</button><button data-nota="100">R$ 100</button><button data-nota="200">R$ 200</button></div>
+    <div id="cCont" class="ccont"></div></div>
   <div class="cpgr"><small id="cPagos"></small><button id="cPago">✅ Registrar pagamento</button></div>
   <div id="cHist"></div></div></div>
 <div id="mEd" class="mdl"><div class="bx"><div class="mh"><h3>✏️ Editar pedido · #<span id="eNumP"></span></h3><button class="xx" data-fecha="mEd" aria-label="Fechar">✕</button></div>
@@ -801,7 +805,7 @@ function card(p){ const nx=p.status==="pronto"&&p.modo!=="entrega"?[["entregue",
     ${p.obs?`<div class="ob">📝 ${esc(p.obs)}</div>`:""}${altBox(p)}
     ${p.end?`<div class="ad">📍 ${esc(p.end.rua)}${p.end.num?", nº "+esc(p.end.num):""} — <b>${esc(p.end.bairro)}</b>${p.end.comp?" · "+esc(p.end.comp):""}${p.end.ref?"<br>Ref.: "+esc(p.end.ref):""}${p.end.loc?`<br><a target="_blank" href="${esc(p.end.loc)}">🗺️ Ver localização no mapa</a>`:""}</div>`:""}
     ${p.entregador?`<div class="mt">🛵 Motoboy: <b>${esc(p.entregador)}</b>${p.hist&&p.hist.enviado?" · enviado às "+hm(p.hist.enviado):""}</div>`:""}${p.desconto?`<div class="mt dscv">🏷️ Desconto de ${R(p.desconto)}</div>`:""}<div class="tt"><span>Total</span><span>${R(p.total)}</span></div>
-    <div class="pg">💳 ${esc(p.pag)}${p.troco?` · troco para R$ ${esc(p.troco)}`:""}${p.taxa?` · entrega ${R(p.taxa)}`:""}</div></div>
+    <div class="pg">💳 ${esc(p.pag)}${p.troco?` · troco para R$ ${esc(p.troco)}${trocoDe(p)?` → <b>levar ${R(trocoDe(p))} de troco</b>`:""}`:""}${p.taxa?` · entrega ${R(p.taxa)}`:""}</div></div>
    <div class="ac">${nx.map(([s,t,c])=>`<button class="go ${c}" data-st="${s}" data-id="${p.id}">${t}</button>`).join("")}<button class="sm z" data-zap="${p.id}" title="Enviar para o WhatsApp do entregador">💬</button>${["recebido","preparo"].includes(p.status)?`<button class="sm" data-ed="${p.id}" title="Editar pedido">✏️</button>`:""}<button class="sm" data-calc="${p.id}" title="Dividir conta">🧮</button><button class="sm" data-desc="${p.id}" title="Dar desconto">🏷️</button><button class="sm" data-pr="${p.id}" title="Imprimir">🖨️</button><button class="sm x" data-st="cancelado" data-id="${p.id}" title="Cancelar pedido">✕</button></div></div>`; }
 function desenha(){ const CV=colsV(); if(!CV.some(c=>c[0]===ABA)) ABA=CV[0][0]; const atT=PED.filter(p=>COLS.some(c=>c[0]===p.status)), at=atT.filter(p=>CV.some(c=>c[0]===p.status)&&noCanal(p)), fin=PED.filter(p=>(p.status==="entregue"||p.status==="cancelado")&&noCanal(p)), ok=PED.filter(p=>p.status!=="cancelado");
   $("#cols").style.setProperty("--nc",CV.length); $("#cols").innerHTML=CV.map(([k,t])=>{ const l=at.filter(p=>p.status===k); return `<div class="col c-${k}${ABA===k?" on":""}"><h2>${t}<span class="n">${l.length}</span></h2>${l.map(card).join("")||`<div class="vazio">Nenhum pedido aqui</div>`}</div>`; }).join("");
@@ -880,7 +884,7 @@ function msgZap(p){ const e=p.end, L=[];
   if(e){ L.push("",`📍 *Endereço:* ${e.rua}${e.num?", nº "+e.num:""} — ${e.bairro}`); if(e.comp) L.push(`🏠 *Complemento:* ${e.comp}`); if(e.ref) L.push(`🔎 *Referência:* ${e.ref}`);
     L.push(e.loc?`🗺️ *Localização do cliente:* ${e.loc}`:`🗺️ *Abrir no mapa:* https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${e.rua} ${e.num||""}, ${e.bairro}`)}`); }
   L.push("","*Itens:*"); p.itens.forEach(i=>{ L.push(`• ${i.q}x ${i.n}`); (i.det||[]).forEach(d=>L.push(`   ${d}`)); });
-  L.push("",`💰 *Total:* ${R(p.total)}`,`💳 *Pagamento:* ${p.pag}${p.troco?` (levar troco para R$ ${p.troco})`:""}`); if(p.obs) L.push(`📝 *Obs.:* ${p.obs}`);
+  L.push("",`💰 *Total:* ${R(p.total)}`,`💳 *Pagamento:* ${p.pag}${p.troco?` (troco para R$ ${p.troco}${trocoDe(p)?` → levar ${R(trocoDe(p))} de troco`:""})`:""}`); if(p.obs) L.push(`📝 *Obs.:* ${p.obs}`);
   return L.join("\n"); }
 function enviaZap(p){ const n=entNum(); if(!n){ ZAP_PEND=p; abreEnt("Cadastre o WhatsApp do entregador para enviar o pedido #"+p.num+"."); return; }
   window.open(`https://wa.me/55${n}?text=${encodeURIComponent(msgZap(p))}`,"_blank"); }
@@ -969,6 +973,7 @@ function partesValor(g,tot,n,gt){ return rateia(tot,Array(n).fill(1)).map((v,j)=
 function mudaPartes(gg,n){ const ini=CALC.u.findIndex(x=>x.g===gg), grp=CALC.u.filter(x=>x.g===gg); if(ini<0) return;
   const gt=grp[0].gt; if(gt.orig&&n<2){ CALC.u.splice(ini,grp.length,{...gt.orig,sel:false,pago:false}); return; }
   n=Math.max(1,Math.min(20,n)); CALC.u.splice(ini,grp.length,...partesValor(gg,gt.v,n,gt)); }
+const trocoDe=p=>{ const t=numBR(p&&p.troco), d=Math.round((t-(+p.total||0))*100)/100; return t>0&&d>0.004?d:0; };
 const numBR=v=>{ const x=parseFloat(String(v||"").replace(/[^\d,.]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",",".")); return isFinite(x)?x:0; };
 function abreCalc(p){ const u=[]; let g=0; p.itens.forEach(i=>{ const pc=ehCombo(i)?partesCombo(i):null;
     for(let k=0;k<i.q;k++){ const tag=i.q>1?` (${k+1} de ${i.q})`:"";
@@ -990,8 +995,9 @@ function desenhaCalc(){ const c=CALC, soma=f=>c.u.filter(f).reduce((a,x)=>a+x.v,
   const base=sel||falta;
   $("#cSel").textContent=R(sel); $("#cFalta").textContent=R(falta); $("#cTot").textContent=R(tot); $("#cPes").textContent=c.pes;
   $("#cBase").textContent=sel?"Dividir o selecionado por":"Dividir o que falta por"; $("#cCada").textContent=R(base/c.pes);
-  const din=c.fp==="Dinheiro", rec=numBR($("#cRec").value), tro=rec-sel, falt=din&&rec>0&&tro<-0.004;
-  $$(".cfo button").forEach(b=>b.classList.toggle("on",b.dataset.fp===c.fp)); $("#cDin").classList.toggle("on",din);
+  const din=c.fp==="Dinheiro", cob=Math.round((sel||falta)*100)/100, rec=numBR($("#cRec").value), tro=Math.round((rec-cob)*100)/100, falt=din&&rec>0&&tro<-0.004;
+  $$(".cfo button").forEach(b=>b.classList.toggle("on",b.dataset.fp===c.fp)); $("#cDin").classList.toggle("on",din); $("#cNotas").classList.toggle("on",din);
+  $("#cCont").textContent=din?`A cobrar: ${R(cob)}`+(c.p.troco?` · cliente pediu troco para R$ ${c.p.troco}`:""):"";
   $("#cTroco").textContent=!rec?"—":falt?"faltam "+R(-tro):R(tro); $("#cTroco").parentNode.classList.toggle("neg",falt);
   $("#cPago").disabled=!sel||!c.fp||falt;
   $("#cPagos").textContent=!sel?(pago?`Já pago: ${R(pago)}`:"Marque o que a pessoa vai pagar"):!c.fp?"Escolha a forma de pagamento":falt?"Valor recebido menor que o selecionado":`Pagar ${R(sel)} no ${c.fp.toLowerCase()}`;
@@ -1192,7 +1198,11 @@ document.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b
   if(b.id==="edAvB"&&ED){ const n=$("#edAvN").value.trim(), v=numBR($("#edAvP").value); if(!n||!(v>0)){ alert("Digite o nome e o preço do item."); return; } addEd(n,v,[]); $("#edAvN").value=""; $("#edAvP").value=""; return; }
   if(b.id==="edSalva"&&ED){ salvaEd(); return; }
   if(d.altok||d.altno){ resolveAlt(d.altok||d.altno,!!d.altok); return; }
-  if(d.fp&&CALC){ CALC.fp=CALC.fp===d.fp?"":d.fp; desenhaCalc(); if(CALC.fp==="Dinheiro") setTimeout(()=>$("#cRec").focus(),50); return; }
+  if(d.fp&&CALC){ CALC.fp=CALC.fp===d.fp?"":d.fp;
+    if(CALC.fp==="Dinheiro"){ if(!CALC.u.some(x=>x.sel)) CALC.u.forEach(x=>{ if(!x.pago) x.sel=true; });
+      if(!$("#cRec").value&&CALC.p.troco&&numBR(CALC.p.troco)>0){ const s=CALC.u.filter(x=>x.sel).reduce((a,x)=>a+x.v,0); if(numBR(CALC.p.troco)>=s-0.004) $("#cRec").value=String(CALC.p.troco); } }
+    desenhaCalc(); if(CALC.fp==="Dinheiro") setTimeout(()=>$("#cRec").focus(),50); return; }
+  if(d.nota!=null&&CALC){ const s=Math.round(CALC.u.filter(x=>x.sel).reduce((a,x)=>a+x.v,0)*100)/100, n=+d.nota; $("#cRec").value=(n?n:s).toFixed(2).replace(".",","); desenhaCalc(); return; }
   if(d.cgp&&CALC){ const [gs,dl]=d.cgp.split("|"), gg=+gs, ini=CALC.u.findIndex(x=>x.g===gg), grp=CALC.u.filter(x=>x.g===gg); if(ini<0) return;
     if(grp.some(x=>x.pago)){ toastS("Já tem parte paga neste combo. Toque em ↺ Recomeçar para mudar as partes.",2600); return; }
     mudaPartes(gg,grp[0].gt.np+ +dl); desenhaCalc(); return; }
@@ -1394,7 +1404,7 @@ function autoConecta(){ if(IMP.con==="bt") (IMP.btTipo!=="ble"&&navigator.serial
 function recibo(p,via2){ const o=[["c","Lanche Trindade",1,1]]; if(via2) o.push(["c","*** 2ª VIA ***",1]);
   o.push(["c",`Pedido #${p.num} · ${hm(p.criado)}`],["c",p.modo==="entrega"?"ENTREGA":p.modo==="mesa"?"MESA "+(p.mesa||""):p.ret?"RETIRADA":"BALCÃO",1,1],["hr"]);
   p.itens.forEach(i=>{ o.push(["r",`${i.q}x ${i.n}`,R(i.p*i.q),1]); (i.det||[]).forEach(d=>o.push(["d",d])); });
-  o.push(["hr"],["r","Subtotal",R(p.subtotal)]); if(p.taxa) o.push(["r","Entrega",R(p.taxa)]); if(p.taxaCartao) o.push(["r","Taxa do cartão",R(p.taxaCartao)]); if(p.desconto) o.push(["r","Desconto","- "+R(p.desconto)]); o.push(["r","TOTAL",R(p.total),1],["t",`Pagamento: ${p.pag}${p.troco?` (troco p/ R$ ${p.troco})`:""}`],["hr"]);
+  o.push(["hr"],["r","Subtotal",R(p.subtotal)]); if(p.taxa) o.push(["r","Entrega",R(p.taxa)]); if(p.taxaCartao) o.push(["r","Taxa do cartão",R(p.taxaCartao)]); if(p.desconto) o.push(["r","Desconto","- "+R(p.desconto)]); o.push(["r","TOTAL",R(p.total),1],["t",`Pagamento: ${p.pag}${p.troco?` (troco p/ R$ ${p.troco})`:""}`],...(trocoDe(p)?[["r","LEVAR DE TROCO",R(trocoDe(p)),1]]:[]),["hr"]);
   o.push(["t",`${p.cliente.nome}${p.cliente.tel?" · "+p.cliente.tel:""}`,1]);
   if(p.end){ o.push(["t",`${p.end.rua}${p.end.num?", "+p.end.num:""} - ${p.end.bairro}`]); if(p.end.comp) o.push(["t",p.end.comp]); if(p.end.ref) o.push(["t","Ref: "+p.end.ref]); if(p.end.loc) o.push(["t","Localização enviada pelo cliente"]); }
   if(p.entregador) o.push(["t","Motoboy: "+p.entregador]); if(p.obs) o.push(["hr"],["t","OBS: "+p.obs,1]); return o; }
