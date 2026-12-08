@@ -221,7 +221,12 @@ nav.cats{position:sticky;top:0;z-index:20;margin-top:18px;padding:10px 0;backgro
 .conds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* lista de bairros (aberta, um embaixo do outro) */
 .bdica{font-size:13px;color:#ffdcc0;margin:6px 0 10px;line-height:1.4}
-.bairros{display:flex;flex-direction:column;gap:7px;border-radius:14px;outline:none}
+.bairros{display:flex;flex-direction:column;gap:6px;border-radius:14px;outline:none;max-height:310px;overflow-y:auto;margin-top:8px;padding:8px;background:#120709;border:1.5px solid #f36f21;overscroll-behavior:contain}
+.bairros[hidden]{display:none}
+.bsel{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;border-radius:12px;border:1.5px solid #3d1a24;background:#0b050a;color:var(--cream);font-weight:700;font-size:15px;text-align:left}
+.bsel span{flex:1}.bsel b{color:#ffd23f;white-space:nowrap}.bsel i{font-style:normal;color:#f36f21;font-size:18px;transition:transform .2s}
+.bsel.ab i{transform:rotate(180deg)}.bsel.vz span{color:#b89a8a;font-weight:600}.bsel.err{border-color:#e5484d}
+.bai{padding:11px 12px}
 .bairros.err{animation:shake .4s;outline:2px solid #e5484d;outline-offset:4px}
 .bai{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border-radius:12px;border:1.5px solid #3d1a24;background:#0b050a;color:var(--cream);font-weight:700;font-size:15px;text-align:left}
 .bai i{flex:0 0 20px;height:20px;border-radius:50%;border:2px solid #8a5a3a;display:grid;place-items:center}
@@ -241,7 +246,7 @@ nav.cats{position:sticky;top:0;z-index:20;margin-top:18px;padding:10px 0;backgro
 .cond.on{border-color:var(--gold);background:rgba(242,182,50,.1)}.cond.on:before{background:var(--gold);box-shadow:inset 0 0 0 3px #0b050a}
 .portaria{margin-top:12px;padding:12px 14px;border-radius:13px;background:rgba(242,182,50,.08);border:1px solid rgba(242,182,50,.45);font-size:13.5px;line-height:1.5;color:#ffe2b0}
 select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat}
-#conds.err,#tipos.err{animation:shake .3s;outline:2px solid #e5484d;outline-offset:5px;border-radius:12px}
+#bSel.err,#tipos.err{animation:shake .3s;outline:2px solid #e5484d;outline-offset:5px;border-radius:12px}
 .card{background:#170b12;border:1px solid #2c121b;border-radius:14px;padding:13px 15px;font-size:14px;line-height:1.55}
 .card b{color:var(--gold2)}
 .lnk{color:var(--gold2);text-decoration:underline;font-weight:700;font-size:14px;margin-top:8px}
@@ -266,7 +271,7 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradi
 .mtab{flex:none;text-align:left;padding:9px 12px;border-radius:12px;background:#170a12;border:1px solid var(--line);color:var(--cream)}
 .mtab b{display:block;font-size:14px}.mtab small{color:var(--muted);font-size:12px;white-space:nowrap}
 .mtab.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
-.trkz.ed{background:#2a0c16;color:var(--gold2);border:1.5px solid var(--gold)}
+.trkz.ed{background:#2a0c16;color:var(--gold2);border:1.5px solid var(--gold)}.trkz.cn{background:transparent;color:#ff8a8a;border:1.5px solid #e5484d}.trkz.zp{animation:badge 2.4s ease-in-out infinite}
 .edh{display:block;text-align:center;color:var(--muted);font-size:12.5px;margin-top:6px}
 .trkrm{display:block;margin:12px auto 0;background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px}
 .edban{margin:6px 0 12px;padding:12px 14px;border-radius:14px;background:#2a0c16;border:1.5px solid var(--gold)}
@@ -576,17 +581,19 @@ body.sheetOn #triSay{opacity:0;pointer-events:none}
     <div id="pfF"><label class="lbl" for="pNome">Nome</label><input class="inp" id="pNome" autocomplete="name" placeholder="Seu nome">
       <label class="lbl" for="pTel">WhatsApp</label><input class="inp" id="pTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(92) 9 9999-9999">
       <div id="endB"><label class="lbl">Onde vamos entregar?</label>
-        <div class="opts" id="tipos"><button type="button" class="op" data-tipo="casa">🏠 Casa / Bairro</button><button type="button" class="op" data-tipo="cond">🏢 Condomínio</button></div>
-        <div id="bxCasa" class="bx">
-          <label class="lbl">Seu bairro</label><div class="bdica">📍 Escolha o seu bairro e já veja a sua taxa de entrega. Se o seu bairro não estiver na lista, toque em <b>Outros</b> no final.</div>
-          <div class="bairros" id="pBai" tabindex="-1"></div>
+        <div class="opts" id="tipos"><button type="button" class="op" data-tipo="casa">🏠 Casa</button><button type="button" class="op" data-tipo="cond">🏢 Condomínio</button></div>
+        <div id="bxEnd" hidden>
+          <label class="lbl">Seu bairro</label>
+          <button type="button" class="bsel" id="bSel" aria-expanded="false"><span id="bSelT">Escolha o seu bairro</span><b id="bSelV"></b><i>▾</i></button>
+          <div class="bairros" id="pBai" tabindex="-1" hidden></div>
+          <div class="bdica">📍 Escolha o seu bairro e já veja a sua taxa de entrega. Se o seu bairro não estiver na lista, escolha <b>Outros</b> (no final da lista).</div>
           <div id="outB" hidden><label class="lbl" for="pBaiO">Qual é o seu bairro?</label><input class="inp" id="pBaiO" placeholder="Digite o nome do seu bairro"><div class="bdica">A taxa de entrega do seu bairro é combinada com você pelo WhatsApp.</div></div>
-          <div class="r2 rn"><div><label class="lbl" for="pRua">Rua</label><input class="inp" id="pRua" autocomplete="address-line1" placeholder="Nome da rua"></div><div><label class="lbl" for="pNum">Número</label><input class="inp" id="pNum" inputmode="numeric" placeholder="Nº"></div></div>
-          <label class="lbl" for="pRef">Ponto de referência</label><input class="inp" id="pRef" placeholder="Ex.: perto da escola"></div>
-        <div id="bxCond" class="bx">
-          <label class="lbl">Qual condomínio? <span style="font-weight:500">· taxa R$ 5,00 a R$ 8,00</span></label><div class="conds" id="conds"></div>
-          <div class="r2" id="bxBA"><div><label class="lbl" for="pBloco">Bloco</label><input class="inp" id="pBloco" placeholder="Bloco"></div><div><label class="lbl" for="pApto">Apartamento</label><input class="inp" id="pApto" inputmode="numeric" placeholder="Apto"></div></div>
-          <div class="portaria">🛎️ <b>Importante:</b> deixe a <b>portaria liberada</b> para o entregador da <b>Lanche Trindade</b>, avisando que você tem uma entrega chegando. Assim ele entra sem demora.</div></div></div>
+          <div id="bxCasa" class="bx"><div class="r2 rn"><div><label class="lbl" for="pRua">Rua</label><input class="inp" id="pRua" autocomplete="address-line1" placeholder="Nome da rua"></div><div><label class="lbl" for="pNum">Número</label><input class="inp" id="pNum" inputmode="numeric" placeholder="Nº"></div></div></div>
+          <div id="bxCond" class="bx">
+            <label class="lbl" for="pCond">Nome do condomínio</label><input class="inp" id="pCond" placeholder="Ex.: Residencial Viver Melhor">
+            <div class="r2"><div><label class="lbl" for="pBloco">Bloco</label><input class="inp" id="pBloco" placeholder="Bloco"></div><div><label class="lbl" for="pApto">Apartamento</label><input class="inp" id="pApto" inputmode="numeric" placeholder="Apto"></div></div>
+            <div class="portaria">🛎️ <b>Importante:</b> deixe a <b>portaria liberada</b> para o entregador da <b>Lanche Trindade</b>, avisando que você tem uma entrega chegando. Assim ele entra sem demora.</div></div>
+          <label class="lbl" for="pRef">Ponto de referência</label><input class="inp" id="pRef" placeholder="Ex.: perto da escola"></div></div>
       <label class="chk"><input type="checkbox" id="pSv" checked> Salvar meus dados neste celular</label></div>
     <button class="geo" id="geoB" type="button">📍 Enviar minha localização</button><div id="geoI">Ajuda o entregador a chegar mais rápido.</div><div class="notice" id="rotaN">🍔 Seu lanche sai da chapa direto para a sua casa, quentinho.</div></div>
   <div class="blk"><h4>Pagamento</h4><div class="chips" id="pag"><button class="ck" data-v="Pix">Pix</button><button class="ck" data-v="Débito">Cartão de débito</button><button class="ck" data-v="Crédito">Cartão de crédito</button><button class="ck" data-v="Dinheiro">Dinheiro</button></div>
@@ -1224,45 +1231,48 @@ refazLoc();
 const OUTROS={n:"Outros",t:0,o:true,c:false}; let BAIO=PF.baiO||"";
 const achaLoc=n=>n==="Outros"?OUTROS:(n&&LOC_MAP[n])||null;
 const temCond=()=>LOCAIS.some(G=>G.c);
-const nomeLoc=L=>L?(L.o?(BAIO||"Outro bairro")+" (fora da lista)":L.c?"Condomínio "+L.n:L.n):"";
+const nomeLoc=L=>L?(L.o?(BAIO||"Outro bairro")+" (fora da lista)":L.n):"";
+const ehCond=()=>TIPO==="cond";
+const condTxt=p=>`Condomínio ${p.cond} · Bloco ${p.bloco} · Apto ${p.apto}`;
 const taxaTxt=L=>L&&L.o?"a combinar":brl(L?L.t:0);
-let LOC=achaLoc(PF.loc), TIPO=LOC?(LOC.c?"cond":"casa"):"";
+let LOC=achaLoc(PF.loc), TIPO=PF.tipo||(LOC?"casa":"");
 const taxaE=()=>EDITP?(EDITP.x.taxa||0):(MODO==="entrega"&&LOC?LOC.t:0);
 const nomes=G=>G.l.map(x=>Array.isArray(x)?x[0]:x);
-function drawLoc(){ if(!temCond()&&TIPO!=="casa"){ TIPO="casa"; if(LOC&&LOC.c) LOC=null; } $("#tipos").style.display=temCond()?"":"none";
-  $$("[data-tipo]").forEach(b=>b.classList.toggle("on",b.dataset.tipo===TIPO)); $("#bxCasa").classList.toggle("on",TIPO==="casa"); $("#bxCond").classList.toggle("on",TIPO==="cond");
+function drawLoc(){ $$("[data-tipo]").forEach(b=>b.classList.toggle("on",b.dataset.tipo===TIPO)); $("#bxEnd").hidden=!TIPO;
+  $("#bxCasa").classList.toggle("on",TIPO==="casa"); $("#bxCond").classList.toggle("on",TIPO==="cond");
+  const bs=$("#bSel"); bs.classList.toggle("vz",!LOC); $("#bSelT").textContent=LOC?(LOC.o?"Outros":LOC.n):"Escolha o seu bairro"; $("#bSelV").textContent=LOC?taxaTxt(LOC):"";
   const bt=(n,t,on,ot)=>`<button type="button" class="bai${on?" on":""}${ot?" ot":""}" data-bai="${esc(n)}"><i></i><span>${esc(n)}</span><b>${t}</b></button>`;
   $("#pBai").innerHTML=LOCAIS.filter(G=>!G.c).map(G=>nomes(G).map(n=>bt(n,brl(LOC_MAP[n].t),LOC&&LOC.n===n)).join("")).join("")+bt("Outros","taxa a combinar",LOC&&LOC.o,true);
-  $("#outB").hidden=!(LOC&&LOC.o); if(!$("#pBaiO").value) $("#pBaiO").value=BAIO;
-  { const tc=document.querySelector('[data-tipo="cond"]'); if(tc) tc.style.display=temCond()?"":"none"; }
-  $("#conds").innerHTML=nomes(LOCAIS.find(G=>G.c)||{l:[]}).map(n=>`<button type="button" class="cond${LOC&&LOC.n===n?" on":""}" data-loc="${esc(n)}">${esc(n)} · ${brl(LOC_MAP[n].t)}</button>`).join("");
-  $("#bxBA").style.display=$("#bxBA").nextElementSibling.style.display=LOC&&LOC.c?"":"none"; }
+  $("#outB").hidden=!(LOC&&LOC.o); if(!$("#pBaiO").value) $("#pBaiO").value=BAIO; }
+function abreBairros(v){ const l=$("#pBai"), ab=v===undefined?l.hidden:v; l.hidden=!ab; $("#bSel").classList.toggle("ab",ab); $("#bSel").setAttribute("aria-expanded",ab);
+  if(ab){ const on=l.querySelector(".on"); if(on) l.scrollTop=on.offsetTop-l.offsetTop-90; setTimeout(()=>$("#bSel").scrollIntoView({behavior:"smooth",block:"start"}),30); } }
 const pfOk=()=>{ if(!PF.nome||(pedeTel()&&!PF.tel)) return false; if(MODO!=="entrega") return true; const L=achaLoc(PF.loc);
-  return !!L&&(L.c?!!(PF.bloco&&PF.apto):!!(PF.rua&&PF.num&&(!L.o||PF.baiO))); };
+  return !!L&&(!L.o||!!PF.baiO)&&(PF.tipo==="cond"?!!(PF.cond&&PF.bloco&&PF.apto):!!(PF.rua&&PF.num)); };
 function drawC(){ { const tn=$("#tNote"); if(tn) tn.style.display=(TAXA_CARTAO["Débito"]||TAXA_CARTAO["Crédito"])?"":"none"; }$$(".tdb").forEach(e=>e.textContent=String(TAXA_CARTAO["Débito"]).replace(".",",")); $$(".tcr").forEach(e=>e.textContent=String(TAXA_CARTAO["Crédito"]).replace(".",",")); $$("#modo .ck").forEach(b=>b.classList.toggle("on",b.dataset.v===MODO)); { const mb=$("#modo").closest(".blk"); if(mb&&!EDITP) mb.style.display=""; } $("#mesaBx").hidden=MODO!=="mesa"; if(MODO==="mesa"&&!$("#pMesa").value) $("#pMesa").value=MESA; $("#balcBx").hidden=MODO!=="balcao";
   { const okP=PAGS.filter(pagOk), vis=okP.length?okP:PAGS; if(PAG&&!vis.includes(PAG)) PAG=""; $$("#pag .ck").forEach(b=>{ b.style.display=vis.includes(b.dataset.v)?"":"none"; b.classList.toggle("on",b.dataset.v===PAG); }); const tn=$("#tNote"); if(tn&&!vis.includes("Débito")&&!vis.includes("Crédito")) tn.style.display="none"; } drawPix();
   $("label[for=pTel]").textContent=pedeTel()?"WhatsApp":"WhatsApp (opcional)";
   $("#trB").hidden=PAG!=="Dinheiro"; const r=pfOk()&&!EDIT; $("#pfF").style.display=r?"none":""; $("#endB").style.display=MODO==="entrega"?"":"none";
   $("#geoB").style.display=$("#geoI").style.display=$("#rotaN").style.display=MODO==="entrega"?"":"none"; $("#pfT").textContent=MODO==="entrega"?"Dados para entrega":"Seus dados";
-  $("#pfR").innerHTML=r?`<div class="card">Olá, <b>${esc(PF.nome)}</b>! 👋${PF.tel?"<br>📱 "+esc(PF.tel):""}${MODO==="entrega"&&LOC?`<br>📍 ${esc(nomeLoc(LOC))}${LOC.c?` · Bloco ${esc(PF.bloco)} · Apto ${esc(PF.apto)}`:` — ${esc(endTxt(PF))}`}${PF.ref?`<br>Ref.: ${esc(PF.ref)}`:""}<br>🛵 Taxa de entrega: <b>${taxaTxt(LOC)}</b>`:""}</div><button class="lnk" id="edit">Alterar meus dados</button>`:"";
-  if(!r) [["Nome","nome"],["Tel","tel"],["Rua","rua"],["Num","num"],["Ref","ref"],["Bloco","bloco"],["Apto","apto"]].forEach(([a,b])=>{ const el=$("#p"+a); if(!el.value) el.value=PF[b]||""; }); if(!r&&!$("#pRua").value&&PF.end&&!PF.rua) $("#pRua").value=PF.end; drawLoc(); upd(); }
+  $("#pfR").innerHTML=r?`<div class="card">Olá, <b>${esc(PF.nome)}</b>! 👋${PF.tel?"<br>📱 "+esc(PF.tel):""}${MODO==="entrega"&&LOC?`<br>📍 ${esc(nomeLoc(LOC))}${PF.tipo==="cond"?` — 🏢 ${esc(condTxt(PF))}`:` — ${esc(endTxt(PF))}`}${PF.ref?`<br>Ref.: ${esc(PF.ref)}`:""}<br>🛵 Taxa de entrega: <b>${taxaTxt(LOC)}</b>`:""}</div><button class="lnk" id="edit">Alterar meus dados</button>`:"";
+  if(!r) [["Nome","nome"],["Tel","tel"],["Cond","cond"],["Rua","rua"],["Num","num"],["Ref","ref"],["Bloco","bloco"],["Apto","apto"]].forEach(([a,b])=>{ const el=$("#p"+a); if(!el.value) el.value=PF[b]||""; }); if(!r&&!$("#pRua").value&&PF.end&&!PF.rua) $("#pRua").value=PF.end; drawLoc(); upd(); }
 $("#geoB").onclick=()=>{ if(!navigator.geolocation){ $("#geoI").textContent="Seu celular não permitiu. Seguimos pelo endereço."; return; } $("#geoB").textContent="⏳ Pegando sua localização…";
   navigator.geolocation.getCurrentPosition(p=>{ GEO={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6)}; $("#geoB").textContent="📍 Atualizar localização"; $("#geoI").textContent="✅ Localização recebida"; $("#geoI").className="ok"; },
   ()=>{ $("#geoB").textContent="📍 Enviar minha localização"; $("#geoI").textContent="Tudo bem! Seguimos pelo endereço digitado."; },{enableHighAccuracy:true,timeout:15000}); };
 const er=el=>{ el.classList.remove("err"); void el.offsetWidth; el.classList.add("err"); el.focus?.(); };
 $("#send").onclick=()=>{ if(EDITP) return salvaEdicao(); if(!CART.length||!ABERTO) return; const r=$("#pfF").style.display==="none";
   if(MODO==="mesa"){ const v=$("#pMesa").value.replace(/\D/g,""); if(!v){ $("#pMesa").scrollIntoView({behavior:"smooth",block:"center"}); return er($("#pMesa")); } MESA=String(+v); }
-  const p=r?{...PF}:{nome:$("#pNome").value.trim(),tel:$("#pTel").value.trim(),rua:$("#pRua").value.trim(),num:$("#pNum").value.trim(),ref:$("#pRef").value.trim(),bloco:$("#pBloco").value.trim(),apto:$("#pApto").value.trim(),loc:LOC?LOC.n:"",baiO:$("#pBaiO").value.trim()};
+  const p=r?{...PF}:{nome:$("#pNome").value.trim(),tel:$("#pTel").value.trim(),tipo:TIPO,cond:$("#pCond").value.trim(),rua:$("#pRua").value.trim(),num:$("#pNum").value.trim(),ref:$("#pRef").value.trim(),bloco:$("#pBloco").value.trim(),apto:$("#pApto").value.trim(),loc:LOC?LOC.n:"",baiO:$("#pBaiO").value.trim()};
   if(!r){ if(!p.nome) return er($("#pNome")); if(pedeTel()&&p.tel.replace(/\D/g,"").length<10) return er($("#pTel"));
     if(MODO==="entrega"){ if(!TIPO){ $("#tipos").scrollIntoView({behavior:"smooth",block:"center"}); return er($("#tipos")); }
-      if(!LOC){ const z=TIPO==="cond"?$("#conds"):$("#pBai"); z.scrollIntoView({behavior:"smooth",block:"center"}); return er(z); }
-      if(LOC.c){ if(!p.bloco) return er($("#pBloco")); if(!p.apto) return er($("#pApto")); } else { if(LOC.o&&!p.baiO) return er($("#pBaiO")); if(!p.rua) return er($("#pRua")); if(!p.num) return er($("#pNum")); } } }
-  p.end=endTxt(p); if(LOC&&LOC.o&&p.baiO) BAIO=p.baiO;
+      if(!LOC){ abreBairros(true); return er($("#bSel")); }
+      if(LOC.o&&!p.baiO) return er($("#pBaiO"));
+      if(ehCond()){ if(!p.cond) return er($("#pCond")); if(!p.bloco) return er($("#pBloco")); if(!p.apto) return er($("#pApto")); } else { if(!p.rua) return er($("#pRua")); if(!p.num) return er($("#pNum")); } } }
+  if(r) TIPO=PF.tipo||TIPO; p.end=ehCond()?condTxt(p):endTxt(p); if(LOC&&LOC.o&&p.baiO) BAIO=p.baiO;
   if(!PAG){ $$("#pag .ck").forEach(er); return; }
   if(!r&&$("#pSv").checked){ PF={...PF,...p}; lsS("trindade2_perfil",PF); } if(MODO==="entrega"||MODO==="retirada") lsS("trindade2_modo",MODO); lsS("trindade2_pag",PAG);
   let m=`🍔 *PEDIDO — LANCHE TRINDADE*\n${modoTxt()}\n\n`+CART.map(l=>`• ${l.q}x *${l.n}*${l.det.length?"\n   "+l.det.join("\n   "):""}\n   ${brl(l.pr*l.q)}`).join("\n");
   m+=`\n\nSubtotal: ${brl(sub())}${pctC()?`\nTaxa do cartão (${PAG.toLowerCase()} ${pctC()}%): ${brl(taxaC())}`:""}${MODO==="entrega"?`\nTaxa de entrega (${nomeLoc(LOC)}): ${taxaTxt(LOC)}`:""}\n*Total: ${brl(sub()+taxaC()+taxaE())}*\n\n👤 ${p.nome}\n📱 ${p.tel}`;
-  if(MODO==="entrega"){ m+=LOC.c?`\n🏢 *${nomeLoc(LOC)}*\n   Bloco ${p.bloco} · Apto ${p.apto}`:`\n📍 ${p.end} — *${nomeLoc(LOC)}*`; if(p.ref) m+=`\n   Ref.: ${p.ref}`; if(GEO) m+=`\n🗺️ Localização: https://maps.google.com/?q=${GEO.lat},${GEO.lng}`; }
+  if(MODO==="entrega"){ m+=`\n📍 ${p.end} — *${nomeLoc(LOC)}*`; if(p.ref) m+=`\n   Ref.: ${p.ref}`; if(GEO) m+=`\n🗺️ Localização: https://maps.google.com/?q=${GEO.lat},${GEO.lng}`; }
   m+=`\n💳 Pagamento: ${PAG==="Débito"||PAG==="Crédito"?"Cartão de "+PAG.toLowerCase():PAG}`; const t=$("#troco").value.trim(); if(PAG==="Dinheiro"&&t) m+=` (troco para R$ ${t})`; const o=$("#obs").value.trim(); if(o) m+=`\n📝 Obs.: ${o}`;
   enviaOnline(p,m); };
 /* ======================= pedido online (painel) ======================= */
@@ -1270,7 +1280,7 @@ let ENVIANDO=false;
 function aviso(t){ const tt=$("#toast"), o=tt.textContent; tt.textContent=t; tt.classList.add("show"); clearTimeout(tt._t); tt._t=setTimeout(()=>{ tt.classList.remove("show"); setTimeout(()=>tt.textContent=o,400); },2600); }
 async function enviaOnline(p,m){ if(ENVIANDO) return; const b=$("#send"), agora=Date.now(), tr=$("#troco").value.trim(), ob=$("#obs").value.trim();
   const pagTxt=(PAG==="Débito"||PAG==="Crédito"?"Cartão de "+PAG.toLowerCase():PAG)+(pctC()?` (+${pctC()}% maquininha = ${brl(taxaC())})`:"");
-  const end=MODO==="entrega"?{rua:LOC.c?`Bloco ${p.bloco} · Apto ${p.apto}`:(p.rua||p.end), num:LOC.c?"":(p.num||""), bairro:nomeLoc(LOC), comp:LOC.c?"Deixar a portaria liberada":"", ref:p.ref||"", loc:GEO?`https://maps.google.com/?q=${GEO.lat},${GEO.lng}`:""}:null;
+  const cd=ehCond(), end=MODO==="entrega"?{rua:cd?condTxt(p):(p.rua||p.end), num:cd?"":(p.num||""), bairro:nomeLoc(LOC), comp:cd?"Deixar a portaria liberada":"", ref:p.ref||"", loc:GEO?`https://maps.google.com/?q=${GEO.lat},${GEO.lng}`:""}:null;
   const ped={ loja:LOJA_ID, num:novoNumero(), dia:hojeISO(), criado:agora, status:"recebido", hist:{recebido:agora},
     cliente:{nome:p.nome, tel:p.tel}, modo:MODO==="entrega"?"entrega":MODO==="mesa"?"mesa":"balcao", ret:MODO==="retirada", mesa:MODO==="mesa"?MESA:"", end, taxaCombinar:MODO==="entrega"&&!!LOC&&!!LOC.o,
     itens:CART.map(l=>({n:l.n, det:l.det, q:l.q, p:l.pr})), subtotal:sub(), taxa:taxaE(), taxaCartao:taxaC(), total:Math.round((sub()+taxaC()+taxaE())*100)/100,
@@ -1280,7 +1290,7 @@ async function enviaOnline(p,m){ if(ENVIANDO) return; const b=$("#send"), agora=
   try{ const id=await Promise.race([DB.criar(ped),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]);
     lsS("trindade_abrir",id); window.triFala&&triFala("Pedido na chapa! 🔥 Já já tá aí",4000); CART=[]; $("#obs").value=""; $("#troco").value=""; ENVIANDO=false; b.disabled=false; b.textContent="Enviar pedido"; upd(); hide(); acompanhar(id,ped.num,true);
     if(MODO==="mesa"||MODO==="balcao") aviso("✅ Pedido enviado para a cozinha!");
-    else { aviso("✅ Pedido registrado! Abrindo o WhatsApp…"); setTimeout(()=>{ location.href=uOk; },1200); } }
+    else { ZAPU[id]=uOk; desenhaTrk(); aviso("✅ Pedido registrado! Abrindo o WhatsApp…"); setTimeout(()=>abreZap(uOk),300); } }
   catch(e){ ENVIANDO=false; b.disabled=false; b.textContent="Enviar pedido"; location.href=uSo; } }
 function msgZap(p,n,tr,ob){ const L=[], br=x=>brl(x).replace(/ /g," "), linha="━━━━━━━━━━━━━━━";
   L.push(`🍔 *LANCHE TRINDADE — ${n?"PEDIDO #"+n:"NOVO PEDIDO"}*`,linha,"*"+modoTxt().toUpperCase()+"*","");
@@ -1288,7 +1298,7 @@ function msgZap(p,n,tr,ob){ const L=[], br=x=>brl(x).replace(/ /g," "), linha="
   CART.forEach(l=>{ L.push(`*${l.q}x ${l.n}* — ${br(l.pr*l.q)}`); l.det.forEach(d=>L.push(`   ▸ ${d}`)); });
   L.push("","💰 *VALORES*",`Subtotal: ${br(sub())}`); if(MODO==="entrega") L.push(`Entrega (${nomeLoc(LOC)}): ${LOC.o?"a combinar":br(LOC.t)}`);
   if(pctC()) L.push(`Taxa do cartão (${PAG.toLowerCase()} ${pctC()}%): ${br(taxaC())}`); L.push(`*TOTAL: ${br(sub()+taxaC()+taxaE())}*`);
-  if(MODO==="entrega"){ L.push("","📍 *ENDEREÇO DE ENTREGA*"); if(LOC.c) L.push(`🏢 ${nomeLoc(LOC)}`,`Bloco ${p.bloco} · Apto ${p.apto}`,"🛎️ Portaria liberada para o entregador"); else L.push(`🏠 ${p.end}`,`Bairro: ${nomeLoc(LOC)}`);
+  if(MODO==="entrega"){ L.push("","📍 *ENDEREÇO DE ENTREGA*"); if(ehCond()) L.push(`🏢 ${condTxt(p)}`,`Bairro: ${nomeLoc(LOC)}`,"🛎️ Portaria liberada para o entregador"); else L.push(`🏠 ${p.end}`,`Bairro: ${nomeLoc(LOC)}`);
     if(p.ref) L.push(`🔎 Referência: ${p.ref}`); if(GEO) L.push(`🗺️ Localização: https://maps.google.com/?q=${GEO.lat},${GEO.lng}`); }
   L.push("",`💳 *PAGAMENTO:* ${PAG==="Débito"||PAG==="Crédito"?"Cartão de "+PAG.toLowerCase():PAG}${PAG==="Dinheiro"?(tr?` — troco para R$ ${tr}`:" — sem troco"):""}`);
   if(PAG==="Pix"&&CONFIG.pix&&CONFIG.pix.chave) L.push(`💠 Chave Pix: ${CONFIG.pix.chave}${CONFIG.pix.nome?" ("+CONFIG.pix.nome+")":""}`,"📎 Vou enviar o comprovante do Pix aqui.");
@@ -1297,7 +1307,12 @@ function msgZap(p,n,tr,ob){ const L=[], br=x=>brl(x).replace(/ /g," "), linha="
   return L.join("\n"); }
 /* ---- acompanhamento (meus pedidos: vários, ficam salvos neste celular) ---- */
 const MK="trindade_meus";
-let MEUS=[], TRKS={}, TRKW={}, TRKSEL=null, ULT={}, ALTS={}, ALTW={};
+let MEUS=[], TRKS={}, TRKW={}, TRKSEL=null, ULT={}, ALTS={}, ALTW={}, ZAPU={};
+/* 💬 abre o WhatsApp sem tirar o cliente do cardápio: no celular abre direto o aplicativo (o cardápio continua aberto atrás,
+   mostrando o acompanhamento); se o celular bloquear, fica o botão "Enviar no WhatsApp" na tela do pedido */
+const MOBI=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const zapLink=u=>MOBI?"whatsapp://send?"+u.split("?")[1]:u;
+function abreZap(u){ if(MOBI){ try{ location.href=zapLink(u); }catch(e){} return; } let w=null; try{ w=window.open(u,"_blank"); }catch(e){} if(!w) aviso("Toque em 💬 Enviar no WhatsApp para mandar o pedido"); }
 const hmT=t=>t?new Date(t).toLocaleTimeString("pt-BR",{timeZone:"America/Manaus",hour:"2-digit",minute:"2-digit"}):"";
 const ativo=x=>!!x&&x.status!=="entregue"&&x.status!=="cancelado";
 const podeEditar=x=>!!x&&(x.status==="recebido"||x.status==="preparo");
@@ -1306,13 +1321,15 @@ const subS=(x,k)=>k==="preparo"?"A cozinha já está preparando o seu pedido.":k
 function bipT(){ try{ const a=window._ac=window._ac||new (window.AudioContext||window.webkitAudioContext)(), t=a.currentTime; [880,1320].forEach((f,i)=>{ const o=a.createOscillator(),g=a.createGain(); o.frequency.value=f; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.0001,t+i*.18); g.gain.exponentialRampToValueAtTime(.25,t+i*.18+.02); g.gain.exponentialRampToValueAtTime(.0001,t+i*.18+.3); o.start(t+i*.18); o.stop(t+i*.18+.32); }); }catch(e){} }
 function meusLer(){ let l=lsG(MK); if(!Array.isArray(l)) l=[]; const v=lsG("trindade_pedido"); if(v&&v.id&&!l.some(m=>m.id===v.id)) l.push({id:v.id,num:v.num,t:Date.now()}); lsS("trindade_pedido",null);
   const lim=Date.now()-36*3600e3; return l.filter(m=>m&&m.id&&(m.t||0)>lim).slice(-8); }
-function meusSalva(){ lsS(MK,MEUS.map(({id,num,t,alt})=>({id,num,t,alt}))); }
+function meusSalva(){ lsS(MK,MEUS.map(({id,num,t,alt,can})=>({id,num,t,alt,can}))); }
 function vigia(m){ if(!TRKW[m.id]) TRKW[m.id]=DB.ouvir(m.id,x=>{ const ant=ULT[m.id]; TRKS[m.id]=x;
     if(x&&ant&&ant!==x.status){ const st=STATUS[x.status]||STATUS.recebido; aviso(`${st.i} Pedido #${x.num}: ${labS(x,x.status)}`); try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){} bipT(); }
     if(x) ULT[m.id]=x.status; desenhaTrk(); });
   if(m.alt&&!ALTW[m.alt]) ALTW[m.alt]=DB.ouvir(m.alt,a=>{ const ant=ALTS[m.alt]&&ALTS[m.alt].status; ALTS[m.alt]=a;
     if(a&&ant&&ant!==a.status){ if(a.status==="aplicada") aviso(`✅ Alteração do pedido #${m.num} confirmada`); else if(a.status==="recusada") aviso(`⚠️ Não deu para alterar o pedido #${m.num}`); }
-    desenhaTrk(); }); }
+    desenhaTrk(); });
+  if(m.can&&!ALTW[m.can]) ALTW[m.can]=DB.ouvir(m.can,a=>{ const ant=ALTS[m.can]&&ALTS[m.can].status; ALTS[m.can]=a;
+    if(a&&ant&&ant!==a.status&&a.status==="recusada") aviso(`⚠️ Não deu para cancelar o pedido #${m.num}: ele já saiu do preparo`); desenhaTrk(); }); }
 function acompanhar(id,num,abrir){ let m=MEUS.find(x=>x.id===id); if(!m){ m={id,num,t:Date.now()}; MEUS.push(m); MEUS=MEUS.slice(-8); meusSalva(); }
   TRKSEL=id; vigia(m); desenhaTrk(); if(abrir) show("#trk"); }
 function desenhaTrk(){ const bt=$("#trkBtn"), lst=MEUS.slice().reverse().filter(m=>TRKS[m.id]!==null), at=lst.filter(m=>ativo(TRKS[m.id]));
@@ -1326,25 +1343,40 @@ function desenhaTrk(){ const bt=$("#trkBtn"), lst=MEUS.slice().reverse().filter(
   const tabs=lst.length>1?`<div class="mtabs">${lst.map(k=>{ const y=TRKS[k.id]; return `<button class="mtab${k.id===TRKSEL?" on":""}" data-tsel="${k.id}"><b>Pedido #${esc(y?y.num:k.num)}</b><small>${y?(STATUS[y.status]||STATUS.recebido).i+" "+labS(y,y.status):"carregando…"}</small></button>`; }).join("")}</div>`:"";
   if(!x){ $("#trkB").innerHTML=tabs+`<div class="tnote">⏳ Carregando o pedido…</div>`; return; }
   const fim=!ativo(x), et=ETAPAS(x.modo), at2=et.indexOf(x.status), st=STATUS[x.status]||STATUS.recebido;
-  const al=m&&m.alt?ALTS[m.alt]:null, pend=!!al&&al.status==="recebido";
+  const al=m&&m.alt?ALTS[m.alt]:null, pend=!!al&&al.status==="recebido", ca=m&&m.can?ALTS[m.can]:null, cPend=!!ca&&ca.status==="recebido"&&x.status!=="cancelado";
   $("#trkB").innerHTML=`${tabs}<div class="trkh ${x.status}"><span class="ic">${st.i}</span><div><b>${labS(x,x.status)}</b><small>${subS(x,x.status)}</small></div></div>
    ${x.status==="cancelado"?"":`<ol class="steps">${et.map((k,i)=>`<li class="${i<at2?"done":i===at2?"cur":""}"><span class="b">${i<at2?"✓":STATUS[k].i}</span><span class="tx"><b>${labS(x,k)}</b><small>${x.hist&&x.hist[k]?hmT(x.hist[k]):i===at2+1&&!fim?"aguardando…":""}</small></span></li>`).join("")}</ol>`}
    ${!fim?`<div class="tnote">⏱️ Esta tela atualiza sozinha. Pode fechar o cardápio: quando voltar pelo link, seu pedido continua aqui.</div>`:""}
    ${pend?`<div class="notice trkal">⏳ Sua alteração foi enviada e está aguardando a cozinha confirmar.</div>`:al&&al.status==="recusada"?`<div class="notice trkal">⚠️ Não foi possível alterar: o pedido já tinha saído do preparo. Fale com a gente pelo WhatsApp.</div>`:""}
+   ${cPend?`<div class="notice trkal">⏳ Pedido de cancelamento enviado. Em instantes o pedido aparece como cancelado.</div>`:ca&&ca.status==="recusada"&&x.status!=="cancelado"?`<div class="notice trkal">⚠️ Não foi possível cancelar: o pedido já tinha saído do preparo. Fale com a gente pelo WhatsApp.</div>`:""}
+   ${x.status==="cancelado"?`<div class="tnote">❌ Pedido cancelado ${x.canceladoPor==="cliente"?"por você":"pelo Lanche Trindade"}${x.hist&&x.hist.cancelado?" às "+hmT(x.hist.cancelado):""}.</div>`:""}
+   ${ZAPU[x.id||TRKSEL]&&!fim?`<a class="trkz zp" href="${esc(zapLink(ZAPU[x.id||TRKSEL]))}"${MOBI?"":` target="_blank" rel="noopener"`}>💬 Enviar o pedido no WhatsApp</a><small class="edh">Se o WhatsApp não abriu sozinho, toque aqui. Depois é só voltar para esta tela.</small>`:""}
    ${x.alterado?`<div class="tnote">✏️ Pedido alterado ${x.alterado.por==="loja"?"pelo Lanche Trindade":"por você"} às ${hmT(x.alterado.em)}.</div>`:""}
    <div class="trkr"><b>Resumo</b>${x.itens.map(i=>`<div><span>${i.q}x ${esc(i.n)}${(i.det||[]).length?`<br><small style="margin:0">${i.det.map(esc).join(" · ")}</small>`:""}</span><span>${brl(i.p*i.q)}</span></div>`).join("")}
-    ${x.taxa?`<div><span>Taxa de entrega</span><span>${brl(x.taxa)}</span></div>`:""}${x.taxaCartao?`<div><span>Taxa do cartão</span><span>${brl(x.taxaCartao)}</span></div>`:""}
+    ${x.taxa?`<div><span>Taxa de entrega</span><span>${brl(x.taxa)}</span></div>`:""}${x.taxaCartao?`<div><span>Taxa do cartão</span><span>${brl(x.taxaCartao)}</span></div>`:""}${x.desconto?`<div><span>🏷️ Desconto</span><span>− ${brl(x.desconto)}</span></div>`:""}
     <div class="t"><span>Total</span><span>${brl(x.total)}</span></div><small>💳 ${esc(x.pag)}${x.end?` · 🛵 ${esc(x.end.bairro)}`:x.modo==="mesa"?" · 🍽️ Mesa "+esc(x.mesa||""):" · 🏠 Retirada"}</small></div>
-   ${podeEditar(x)&&!pend?`<button class="trkz ed" data-tedit="${x.id||TRKSEL}">✏️ Editar este pedido</button><small class="edh">Dá para acrescentar ou retirar itens enquanto o pedido está ${x.status==="recebido"?"aguardando a cozinha":"em preparo"}.</small>`:""}
+   ${podeEditar(x)&&!pend&&!cPend?`<button class="trkz ed" data-tedit="${x.id||TRKSEL}">✏️ Editar este pedido</button><button class="trkz cn" data-tcan="${x.id||TRKSEL}">❌ Cancelar este pedido</button><small class="edh">Dá para editar ou cancelar enquanto o pedido está ${x.status==="recebido"?"aguardando a cozinha":"em preparo"}. Depois que sair do preparo, fale com a gente pelo WhatsApp.</small>`:""}
    <a class="trkz" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(`Olá! Sobre o meu pedido #${x.num} (${x.cliente.nome}).${/^Pix/.test(x.pag||"")?" Segue o comprovante do Pix.":""}`)}">💬 ${/^Pix/.test(x.pag||"")?"Enviar comprovante do Pix no WhatsApp":"Falar com o Lanche Trindade no WhatsApp"}</a>
    <button class="trkz nv" id="trkNovo">🛒 Fazer outro pedido</button>
    ${fim?`<button class="trkrm" data-trem="${TRKSEL}">Tirar este pedido da lista</button>`:""}`; }
 $("#trkBtn").onclick=()=>{ const at=MEUS.slice().reverse().find(m=>ativo(TRKS[m.id])); if(at) TRKSEL=at.id; desenhaTrk(); show("#trk"); };
-document.addEventListener("click",e=>{ const t=e.target.closest("[data-tsel],[data-tedit],[data-trem],#trkNovo"); if(!t) return;
+document.addEventListener("click",e=>{ const t=e.target.closest("[data-tsel],[data-tedit],[data-tcan],[data-trem],#trkNovo"); if(!t) return;
+  if(t.dataset.tcan){ cancelaPedido(t.dataset.tcan); return; }
   if(t.id==="trkNovo"){ hide(); document.getElementById("s-esp")?.scrollIntoView({behavior:"smooth"}); return; }
   if(t.dataset.tsel){ TRKSEL=t.dataset.tsel; desenhaTrk(); $("#trk").scrollTop=0; return; }
   if(t.dataset.tedit){ iniciaEdicao(t.dataset.tedit); return; }
   if(t.dataset.trem){ const id=t.dataset.trem; MEUS=MEUS.filter(m=>m.id!==id); meusSalva(); try{ TRKW[id]&&TRKW[id](); }catch(e){} delete TRKW[id]; delete TRKS[id]; TRKSEL=null; desenhaTrk(); } });
+/* ---- ❌ cliente cancela o pedido (enquanto aguarda ou está em preparo): o painel aplica na hora ---- */
+let CANCELANDO=false;
+async function cancelaPedido(id){ const x=TRKS[id], m=MEUS.find(y=>y.id===id); if(CANCELANDO||!x||!m) return;
+  if(!podeEditar(x)){ aviso("⚠️ O pedido já saiu do preparo e não pode mais ser cancelado"); return; }
+  if(!confirm(`Cancelar o pedido #${x.num}?\nA cozinha para de preparar na hora.`)) return;
+  CANCELANDO=true; const agora=Date.now();
+  const c={ loja:LOJA_ID, tipo:"cancelamento", alteraDe:id, num:x.num, dia:hojeISO(), criado:agora, status:"recebido", hist:{recebido:agora},
+    cliente:x.cliente, modo:x.modo, mesa:x.mesa||"", end:x.end||null, itens:x.itens, subtotal:x.subtotal||0, taxa:x.taxa||0, taxaCartao:x.taxaCartao||0, total:x.total||0, pag:x.pag||"", troco:x.troco||"", obs:"❌ O cliente pediu para CANCELAR o pedido" };
+  try{ const cid=await Promise.race([DB.criar(c),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]); m.can=cid; meusSalva(); vigia(m); delete ZAPU[id]; desenhaTrk(); aviso("❌ Cancelamento enviado para a cozinha"); }
+  catch(e){ aviso("Sem conexão. Tente de novo ou fale com a gente pelo WhatsApp."); }
+  CANCELANDO=false; }
 /* ---- cliente edita o pedido (enquanto aguarda ou está em preparo) ---- */
 const pctDe=s=>{ const m=String(s||"").match(/\+\s*([\d.,]+)\s*%/); return m?num(m[1]):0; };
 function modoEd(){ const on=!!EDITP; $("#edBan").hidden=!on; if(on) $("#edBanT").textContent=`✏️ Editando o pedido #${EDITP.num}`;
@@ -1373,7 +1405,7 @@ async function salvaEdicao(){ if(ENVIANDO||!EDITP) return; const E=EDITP, x=E.x,
   try{ const aid=await Promise.race([DB.criar(alt),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]);
     const m=MEUS.find(y=>y.id===E.id); if(m){ m.alt=aid; meusSalva(); vigia(m); }
     ENVIANDO=false; b.disabled=false; fimEdicao(); TRKSEL=E.id; desenhaTrk(); show("#trk"); lsS("trindade_abrir",E.id);
-    aviso("✏️ Alteração enviada! Abrindo o WhatsApp…"); setTimeout(()=>{ location.href=wa(msg); },1200); }
+    aviso("✏️ Alteração enviada! Abrindo o WhatsApp…"); setTimeout(()=>abreZap(wa(msg)),300); }
   catch(e){ ENVIANDO=false; b.disabled=false; fimEdicao(); hide(); location.href=wa(msg+"\n⚠️ Alteração enviada só pelo WhatsApp (o sistema estava sem conexão)."); } }
 MEUS=meusLer(); meusSalva(); MEUS.forEach(vigia);
 (()=>{ const ab=lsG("trindade_abrir"); lsS("trindade_abrir",null); if(ab&&MEUS.some(m=>m.id===ab)){ TRKSEL=ab; show("#trk"); } desenhaTrk(); })();
@@ -1398,7 +1430,7 @@ function aplicaMenu(m){ if(!m||typeof m!=="object") return; const A=Array.isArra
   if(A(m.opcionais)) OPCIONAIS=m.opcionais.filter(Boolean); if(A(m.adicionais)) ADICIONAIS=m.adicionais.filter(Boolean);
   if(m.valorAdicional>=0) VALOR_ADICIONAL=+m.valorAdicional; if(A(m.porcoes)) PORCOES=m.porcoes.filter(x=>A(x)&&x[0]);
   if(A(m.valoresPorcao)&&m.valoresPorcao.length) VALORES_PORCAO=m.valoresPorcao.map(Number).filter(v=>v>0); }
-  if((+m.ver||0)>=MENU_VER&&A(m.locais)&&m.locais.length){ LOCAIS.splice(0,LOCAIS.length,...m.locais); refazLoc(); LOC=(LOC&&LOC_MAP[LOC.n])||(PF.loc&&LOC_MAP[PF.loc])||null; if(LOC) TIPO=LOC.c?"cond":"casa"; }
+  if((+m.ver||0)>=MENU_VER&&A(m.locais)&&m.locais.length){ LOCAIS.splice(0,LOCAIS.length,...m.locais); refazLoc(); LOC=(LOC&&LOC.o)?LOC:(LOC&&LOC_MAP[LOC.n])||achaLoc(PF.loc); }
   const c=m.config||{}; if(c.whatsapp) CONFIG.whatsapp=String(c.whatsapp).replace(/\D/g,""); if(c.endereco) CONFIG.endereco=c.endereco; if(c.feriado_hoje) CONFIG.feriado_hoje=c.feriado_hoje;
   if(c.taxaDebito>=0) TAXA_CARTAO["Débito"]=+c.taxaDebito; if(c.taxaCredito>=0) TAXA_CARTAO["Crédito"]=+c.taxaCredito; AVISO=c.aviso||"";
   CONFIG.pix=c.pix&&c.pix.chave?{chave:String(c.pix.chave).trim(),nome:c.pix.nome||"",banco:c.pix.banco||""}:null; PAG_DIAS=c.pagDias&&typeof c.pagDias==="object"?c.pagDias:null;
@@ -1420,11 +1452,11 @@ document.addEventListener("click",e=>{ const o=e.target.closest("[data-open]"),s
   if(e.target.id==="edit"){ EDIT=true; drawC(); } });
 document.addEventListener("input",e=>e.target.classList?.remove("err"));
 $("#ov").onclick=hide; $("#openC").onclick=()=>{ $("#zapF").style.display="none"; $("#sErr").style.display="none"; drawC(); show("#cart"); };
-$("#endB").onclick=e=>{ const t=e.target.closest("[data-tipo]"),b=e.target.closest("[data-loc]");
-  if(t&&t.dataset.tipo!==TIPO){ TIPO=t.dataset.tipo; $("#tipos").classList.remove("err"); if(LOC&&(LOC.c?"cond":"casa")!==TIPO) LOC=null; drawLoc(); upd(); }
-  if(b){ LOC=LOC_MAP[b.dataset.loc]; $("#conds").classList.remove("err"); drawLoc(); upd(); setTimeout(()=>$("#pBloco").focus(),50); } };
-$("#pBai").onclick=e=>{ const b=e.target.closest("[data-bai]"); if(!b) return; LOC=achaLoc(b.dataset.bai); $("#pBai").classList.remove("err"); drawLoc(); upd();
-  setTimeout(()=>{ const z=LOC&&LOC.o?$("#pBaiO"):$("#pRua"); if(!z.value) z.focus({preventScroll:true}); z.scrollIntoView({behavior:"smooth",block:"center"}); },60); };
+$("#endB").onclick=e=>{ const t=e.target.closest("[data-tipo]");
+  if(t&&t.dataset.tipo!==TIPO){ const novo=!TIPO; TIPO=t.dataset.tipo; $("#tipos").classList.remove("err"); drawLoc(); upd(); if(novo&&!LOC) abreBairros(true); }
+  if(e.target.closest("#bSel")){ $("#bSel").classList.remove("err"); abreBairros(); } };
+$("#pBai").onclick=e=>{ const b=e.target.closest("[data-bai]"); if(!b) return; e.stopPropagation(); LOC=achaLoc(b.dataset.bai); drawLoc(); abreBairros(false); upd();
+  setTimeout(()=>{ const z=LOC&&LOC.o?$("#pBaiO"):ehCond()?$("#pCond"):$("#pRua"); z.scrollIntoView({behavior:"smooth",block:"center"}); if(!z.value) z.focus({preventScroll:true}); },60); };
 $("#pBaiO").oninput=e=>{ BAIO=e.target.value.trim(); upd(); };
 $("#modo").onclick=e=>{ const b=e.target.closest(".ck"); if(b){ MODO=b.dataset.v; drawC(); if(MODO==="mesa"&&!$("#pMesa").value) setTimeout(()=>$("#pMesa").focus(),60); } };
 $("#pMesa").oninput=e=>{ const v=e.target.value.replace(/\D/g,""); if(v) MESA=String(+v); };

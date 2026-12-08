@@ -119,7 +119,18 @@ async function lancaReceita(p) {
   return n;
 }
 
-window.EDICOES = { api: API, ouvirCardapio: API.ouvirCardapio, ouvirFotos: API.ouvirFotos, ouvirMesas: API.ouvirMesas, lancaReceita };
+/* desconto dado depois que a venda já entrou no financeiro: corrige o valor da receita (ou cancela, se o pedido foi cancelado) */
+async function ajustaReceita(p) {
+  if (!p || !p.id || (!ON && !DEMO)) return 0;
+  const proj = (typeof FIREBASE_CONFIG !== "undefined" && FIREBASE_CONFIG && FIREBASE_CONFIG.projectId) || "demo";
+  const idUnico = await idReceita(`AGC/${proj}/${ID}/${p.id}`);
+  if (!(await existeReg(idUnico))) return 0;
+  const v = p.status === "cancelado" ? 0 : Math.round((+p.total || 0) * 100) / 100;
+  if (ON) await FIN.doc(idUnico).update({ valor: v, ...(p.desconto ? { obs: `Desconto de R$ ${(+p.desconto).toFixed(2).replace(".", ",")}` } : {}) });
+  else if (DEMO) dSet("fin_registros", lsG("demo_fin_registros_" + ID, []).map(r => r.id === idUnico ? { ...r, valor: v } : r));
+  return 1;
+}
+window.EDICOES = { api: API, ouvirCardapio: API.ouvirCardapio, ouvirFotos: API.ouvirFotos, ouvirMesas: API.ouvirMesas, lancaReceita, ajustaReceita };
 
 /* =====================================================================
    PAINEL DO DONO
