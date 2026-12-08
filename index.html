@@ -301,6 +301,18 @@ body::before{background:
 @keyframes guyIn{to{opacity:1;transform:none}}
 #intro .say{position:absolute;left:min(36vw,190px);bottom:min(52vw,270px);opacity:0;animation:pop .4s 1.8s cubic-bezier(.2,1.5,.4,1) forwards}
 @keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+/* entrada (08/12/2026): o Trindade entra com a logo na mão e coloca ela no lugar; depois abre o cardápio sozinho.
+   O movimento é feito no JavaScript (introAnim), porque depende do tamanho da tela. */
+#intro .tlogo{position:relative;z-index:3;animation:none;opacity:0;will-change:transform}
+#intro .guy{z-index:2;width:min(40vw,210px);left:-2vw;animation:none;opacity:0;transform:translateX(-120%);will-change:transform}
+#intro .sub{animation:fade .6s 2.2s forwards}
+#intro .tap{animation:fade .6s 2.6s forwards}
+#intro .say{left:min(33vw,180px);bottom:min(62vw,330px);z-index:4;animation:pop .4s 2.3s cubic-bezier(.2,1.5,.4,1) forwards;max-width:min(60vw,260px)}
+.tlRing{position:absolute;z-index:2;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:4px solid #ffc21a;box-shadow:0 0 30px rgba(255,170,30,.8);pointer-events:none;animation:tlRing .8s ease-out forwards}
+@keyframes tlRing{from{transform:scale(.4);opacity:1}to{transform:scale(9);opacity:0}}
+@media (max-height:640px){#intro .guy{width:min(32vw,170px)}}
+/* personagem do canto: se abaixa enquanto o cliente rola o cardápio */
+#tri.baixo{transform:translateY(62%)}
 
 /* ---------- topo ---------- */
 html,body{overflow-x:clip}
@@ -363,6 +375,16 @@ nav.cats{background:rgba(27,16,10,.92);border-bottom:2px solid var(--or)}
 .cb .ad{position:relative;aspect-ratio:300/200;margin:2px 4px 0}
 .cb .ad svg,.cb .ad img{width:100%;height:100%;object-fit:contain;overflow:visible}
 .cb .ad img.foto{object-fit:cover;border-radius:10px}
+/* combo com a foto da arte do cliente */
+.cb.cbf .ad{aspect-ratio:1/1;margin:0}
+.cb.cbf .ad img.foto{border-radius:0;transform:scale(1.04);transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.cb.cbf.in .ad img.foto{transform:none}
+.cb.cbf .cd{padding:7px 9px 8px;min-height:3.9em}
+.cb.cbf .ft{font-size:14.5px}
+/* selo do Trindade Grill */
+.sh .grlogo{display:block;width:118px;height:118px;margin:0 auto 8px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #ffc21a,0 0 24px rgba(255,120,20,.55)}
+.sh.in .grlogo{animation:grPop .8s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes grPop{from{transform:scale(.4) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
 .cb .cd{flex:1;font-size:11.5px;line-height:1.3;color:#ffe9d2;padding:0 9px 8px;min-height:2.6em}
 .cb .ft{display:flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(#ff8f3a,#e2560f);color:#fff;font-family:Anton,Impact,sans-serif;font-size:14px;letter-spacing:.06em;padding:6px 0 5px;text-shadow:0 1px 0 #8a3006}
 .cb.lock{filter:grayscale(.85);opacity:.6}
@@ -433,13 +455,13 @@ nav.cats{background:rgba(27,16,10,.92);border-bottom:2px solid var(--or)}
 #tri .in2{position:absolute;inset:0;transform-origin:50% 100%;transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
 @keyframes breathe{50%{transform:translateY(-2px) scale(1.012)}}
 body.temcart #tri{bottom:74px}
-body.sheetOn #tri{transform:translateY(82%)}
+body.sheetOn #tri{transform:translateY(130%);bottom:0}   /* com o detalhe ou o carrinho aberto ele sai de cena, para não tapar os botões */
 #tri.hop .in2{transform:translateY(-8px) rotate(var(--lean,4deg))}
 #triSay{position:fixed;left:78px;bottom:96px;z-index:47;max-width:min(62vw,240px);padding:9px 13px;border-radius:16px 16px 16px 4px;background:#fff4e4;color:#3a1a05;font-weight:800;font-size:14px;line-height:1.25;
   box-shadow:0 8px 20px rgba(0,0,0,.45),0 0 0 2px var(--or);opacity:0;transform:scale(.4) translateY(10px);transform-origin:0 100%;transition:opacity .25s,transform .35s cubic-bezier(.2,1.5,.4,1);pointer-events:none}
 #triSay.show{opacity:1;transform:none}
 body.temcart #triSay{bottom:170px}
-body.sheetOn #triSay{bottom:60px}
+body.sheetOn #triSay{opacity:0;pointer-events:none}
 #armFx{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:visible}
 .tapRing{position:fixed;z-index:89;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:3px solid #ffc21a;pointer-events:none;animation:ring .55s ease-out forwards}
 @keyframes ring{from{transform:scale(.2);opacity:1}to{transform:scale(3.4);opacity:0}}
@@ -480,20 +502,23 @@ body.sheetOn #triSay{bottom:60px}
 </script>
 <main class="wrap">
   <nav class="cats"><div class="crow" id="cats">
-    <button class="chip on" data-go="s-esp">🔥 Combos</button><button class="chip" data-go="s-dia">🍔 Sanduíches</button><button class="chip" data-go="s-sob">🥟 Pastéis e batatas</button>
-    <button class="chip" data-go="s-fds">🍕 Pizzas</button><button class="chip" data-go="s-beb">🥤 Bebidas</button></div></nav>
+    <button class="chip on" data-go="s-esp">🔥 Combos</button><button class="chip" data-go="s-dia">🍔 Sanduíches</button><button class="chip" data-go="s-kik">🌭 Kikão</button>
+    <button class="chip" data-go="s-fds">🍕 Pizzas</button><button class="chip" data-go="s-sob">🥟 Pastéis e batatas</button><button class="chip" data-go="s-gri">🥩 Trindade Grill</button>
+    <button class="chip" data-go="s-doc">🍰 Sobremesas</button><button class="chip" data-go="s-beb">🥤 Bebidas</button></div></nav>
   <section class="sec" id="s-esp"><div class="sh reveal"><small>Pra galera toda</small><h2>Combos</h2><div class="orn"><i></i></div><p>Toque no combo para pedir</p></div><div id="lEsp"></div></section>
   <section class="sec" id="s-dia"><div class="sh reveal"><small>Feito na chapa</small><h2>Sanduíches</h2><div class="orn"><i></i></div></div><div id="lDia"></div></section>
-  <section class="sec" id="s-sob"><div class="sh reveal"><small>Sequinhos e crocantes</small><h2>Pastéis e Batatas</h2><div class="orn"><i></i></div><p>Escolha o sabor e a quantidade</p></div><div class="paper reveal" id="pSob"></div></section>
+  <section class="sec" id="s-kik"><div class="sh reveal"><small>O cachorro-quente da casa</small><h2>Kikão</h2><div class="orn"><i></i></div></div><div id="lKik"></div></section>
   <section class="sec" id="s-fds"><div class="sh reveal"><small>Saindo do forno</small><h2>Pizzas</h2><div class="orn"><i></i></div><p id="fdsTxt"></p></div><div id="lFds"></div></section>
-  <section class="sec" id="s-beb"><div class="sh reveal"><small>Geladinhos</small><h2>Sucos e Refri</h2><div class="orn"><i></i></div></div><div class="paper reveal" id="pBeb"></div></section>
+  <section class="sec" id="s-sob"><div class="sh reveal"><small>Sequinhos e crocantes</small><h2>Pastéis e Batatas</h2><div class="orn"><i></i></div><p>Escolha o sabor e a quantidade</p></div><div class="paper reveal" id="pSob"></div></section>
+  <section class="sec" id="s-gri"><div class="sh reveal"><img class="grlogo" src="fotos/grill-logo.jpg" alt="Trindade Grill · Picanha na chapa" loading="lazy"><small>Cardápio boa noite</small><h2>Trindade Grill</h2><div class="orn"><i></i></div><p>Acompanha arroz, macarrão, maionese, farofa e batata frita</p></div><div id="lGri"></div></section>
+  <section class="sec" id="s-doc"><div class="sh reveal"><small>Pra fechar com chave de ouro</small><h2>Sobremesas</h2><div class="orn"><i></i></div></div><div class="paper reveal" id="pDoc"></div></section>
+  <section class="sec" id="s-beb"><div class="sh reveal"><small>Geladinhos</small><h2>Bebidas</h2><div class="orn"><i></i></div><p>Sucos, refrigerantes e água</p></div><div class="paper reveal" id="pBeb"></div></section>
   <div class="foot reveal"><div class="dl">🛵 Delivery · 🏠 Retirada no local</div><br><a class="zp" id="zap" target="_blank" rel="noopener">
     <svg width="26" height="26" viewBox="0 0 24 24" fill="#25d366" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M17.3 14.1c-.2.6-1.3 1.2-1.8 1.3-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span id="zapT"></span></a>
     <p>🍔 Lanche Trindade · Lanchonete desde 2020</p></div>
 </main>
 <div id="tri" aria-hidden="true"><div class="in2"><img src="trindade-avatar.png" alt="" draggable="false"></div></div>
 <div id="triSay" aria-live="polite"></div>
-<svg id="armFx" aria-hidden="true"></svg>
 
 <div class="ov" id="ov"></div>
 <div class="sheet" id="det" role="dialog" aria-modal="true" aria-label="Detalhes do prato"><div class="hi"><img id="dImg" alt="" hidden><div class="art" id="dArt"></div><button class="xb" data-close aria-label="Fechar">✕</button></div><div class="wrap" id="dC"></div></div>
@@ -742,13 +767,17 @@ const ART=(()=>{
     return `<svg viewBox="0 0 300 200"><ellipse cx="150" cy="194" rx="140" ry="7" fill="url(#tgShd)"/>${out}</svg>`; }
   /* ---- pizza (vista de cima) ---- */
   function pizza(fl,seed){ const r=rnd(seed), P=[], id="pz"+seed;
-    const tops={cal:[["cal",11],["ceb",7],["azt",3],["ore",22]],mus:[["azt",6],["ore",34]],por:[["pre",6],["ovo",3],["ceb",6],["azt",8],["ore",22]],"4q":[["qj",14],["ore",20]]}[fl]||[["ore",30]];
+    const tops={cal:[["cal",11],["ceb",7],["azt",3],["ore",22]],mus:[["azt",6],["ore",34]],por:[["pre",6],["ovo",3],["ceb",6],["azt",8],["ore",22]],"4q":[["qj",14],["ore",20]],bac:[["bac",11],["ore",18]],car:[["car",18],["ceb",6],["ore",18]],fra:[["fra",16],["cat",8],["ore",16]]}[fl]||[["ore",30]];
     const spot=(min)=>{ for(let k=0;k<60;k++){ const a=r()*Math.PI*2, d=Math.sqrt(r())*62, x=100+Math.cos(a)*d, y=100+Math.sin(a)*d; if(P.every(p=>Math.hypot(p[0]-x,p[1]-y)>min)){ P.push([x,y]); return [x,y]; } } const a=r()*6.28,d=r()*60; return [100+Math.cos(a)*d,100+Math.sin(a)*d]; };
     let blob=""; for(let i=0;i<=28;i++){ const a=i/28*Math.PI*2, rr=74+Math.sin(i*2.3+seed)*3.5+r()*2.5; blob+=(i?"L":"M")+f1(100+Math.cos(a)*rr)+" "+f1(100+Math.sin(a)*rr); }
     let t=`<defs><radialGradient id="${id}c" cx="50%" cy="46%" r="54%"><stop offset=".8" stop-color="#eaa64c"/><stop offset=".92" stop-color="#bd6a22"/><stop offset="1" stop-color="#6e330d"/></radialGradient><radialGradient id="${id}q" cx="44%" cy="38%" r="62%"><stop offset="0" stop-color="#fff0b8"/><stop offset=".55" stop-color="${fl==="mus"?"#fbd768":"#f8cd52"}"/><stop offset="1" stop-color="#e1a02c"/></radialGradient></defs>
       <circle cx="100" cy="100" r="97" fill="url(#${id}c)"/><circle cx="100" cy="100" r="82" fill="#b82c18"/><path d="${blob}Z" fill="url(#${id}q)"/>`;
     for(let i=0;i<14;i++){ const x=100+(r()-.5)*120, y=100+(r()-.5)*120; if(Math.hypot(x-100,y-100)<66) t+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(4+r()*6)}" ry="${f1(3+r()*4)}" fill="#d98a2a" opacity=".45"/>`; }
-    tops.forEach(([kind,n])=>{ for(let i=0;i<n;i++){ const md={cal:19,pre:18,ovo:22,ceb:10,azt:11,qj:14,ore:3}[kind]||10, [x,y]=spot(md), rot=Math.round(r()*360), X=f1(x), Y=f1(y);
+    tops.forEach(([kind,n])=>{ for(let i=0;i<n;i++){ const md={cal:19,pre:18,ovo:22,ceb:10,azt:11,qj:14,ore:3,bac:20,car:12,fra:12,cat:18}[kind]||10, [x,y]=spot(md), rot=Math.round(r()*360), X=f1(x), Y=f1(y);
+      if(kind==="bac") t+=`<g transform="translate(${X} ${Y}) rotate(${rot})"><path d="M-12 0q4 -5 8 0t8 0t8 0" stroke="#9e2e17" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-12 0q4 -5 8 0t8 0t8 0" stroke="#f3b49c" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>`;
+      if(kind==="car") t+=`<g transform="translate(${X} ${Y}) rotate(${rot})"><path d="M-5-4Q0-7 5-3Q7 2 3 5Q-3 7-6 3Q-7-1-5-4Z" fill="#6b3418" stroke="#3e1a08" stroke-width="1"/></g>`;
+      if(kind==="fra") t+=`<g transform="translate(${X} ${Y}) rotate(${rot})"><path d="M-7-2Q-2-5 6-3Q8 0 5 2Q-1 4-7 1Z" fill="#f3d9a4" stroke="#c99a52" stroke-width="1"/><path d="M-4 0H4" stroke="#d9b06a" stroke-width="1"/></g>`;
+      if(kind==="cat") t+=`<g transform="translate(${X} ${Y})"><path d="M-8 0Q-8-7 0-7Q8-7 8 0Q8 6 0 6Q-8 6-8 0Z" fill="#fffaf0" stroke="#eadfca"/><ellipse cx="-2" cy="-2" rx="3" ry="1.4" fill="#fff" opacity=".9"/></g>`;
       if(kind==="cal") t+=`<g transform="translate(${X} ${Y})"><circle r="9.5" fill="#a8232c" stroke="#6e1218" stroke-width="1.6"/>${[0,1,2,3,4].map(j=>`<circle cx="${f1(Math.cos(j*1.3+i)*4.5)}" cy="${f1(Math.sin(j*1.3+i)*4.5)}" r="1.3" fill="#ec9aa0"/>`).join("")}</g>`;
       if(kind==="pre") t+=`<g transform="translate(${X} ${Y}) rotate(${rot})"><path d="M-10-6Q0-9 10-5Q12 1 9 6Q0 9-9 6Q-12 0-10-6Z" fill="#f2a3a6" stroke="#d27a80" stroke-width="1"/></g>`;
       if(kind==="ovo") t+=`<g transform="translate(${X} ${Y}) rotate(${rot})"><path d="M-11-3Q-8-11 1-10Q11-9 11 0Q10 9 0 10Q-11 9-11-3Z" fill="#fffaf0" stroke="#e8dcc4"/><circle cx="1" cy="0" r="5" fill="#ffb81c"/></g>`;
@@ -758,12 +787,19 @@ const ART=(()=>{
       if(kind==="ore") t+=`<circle cx="${X}" cy="${Y}" r="${f1(.8+r()*.9)}" fill="#4f7a2a"/>`; } });
     t+=`<g stroke="#7a3a10" stroke-width="1.4" opacity=".35">${[0,45,90,135].map(a=>`<path d="M${f1(100+Math.cos(a/57.3)*82)} ${f1(100+Math.sin(a/57.3)*82)}L${f1(100-Math.cos(a/57.3)*82)} ${f1(100-Math.sin(a/57.3)*82)}"/>`).join("")}</g><ellipse cx="70" cy="56" rx="38" ry="16" fill="#fff" opacity=".1" transform="rotate(-30 70 56)"/>`;
     return `<svg viewBox="0 0 200 200">${t}</svg>`; }
+  /* ---- kikão com cobertura (queijo ralado, bacon, calabresa) caindo por cima ---- */
+  function kikao(tops,seed){ const r=rnd(seed); let s=`<g class="ci" style="--i:0">${G.hd()}</g>`, i=1;
+    if(tops.includes("cal")){ let c=""; for(let x=34;x<=186;x+=19) c+=`<g transform="translate(${x} ${f1(30+r()*4)})"><ellipse rx="10" ry="5" fill="#a8232c" stroke="#6e1218" stroke-width="1.3"/><circle cx="-3" cy="-1" r="1.2" fill="#f0a0a6"/><circle cx="3" cy="1" r="1.1" fill="#f0a0a6"/></g>`; s+=`<g class="ci" style="--i:${i++}">${c}</g>`; }
+    if(tops.includes("bac")){ let p="M22 30"; for(let x=22;x<198;x+=16) p+=`q8 -7 16 0`; s+=`<g class="ci" style="--i:${i++}"><path d="${p}" stroke="#9e2e17" stroke-width="8" fill="none" stroke-linecap="round"/><path d="${p}" stroke="#f3b49c" stroke-width="2" fill="none" stroke-linecap="round" stroke-dasharray="12 6"/></g>`; }
+    if(tops.includes("che")){ let c=""; for(let k=0;k<46;k++){ const x=24+r()*172, y=18+r()*16; c+=`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(7+r()*6)}" height="2.6" rx="1.3" fill="${r()<.6?"#ffd23f":"#ffb81c"}" transform="rotate(${Math.round(r()*180)} ${f1(x)} ${f1(y)})"/>`; } s+=`<g class="ci" style="--i:${i++}">${c}</g>`; }
+    return `<svg viewBox="0 0 220 110">${s}</svg>`; }
   const hash=s=>{ let h=7; for(const c of String(s)) h=(h*31+c.charCodeAt(0))%9973; return h+1; };
   const cache={};
   function svg(k){ k=String(k||"").trim(); if(!k) return ""; if(cache[k]) return cache[k]; let o="";
     if(k.startsWith("bg:")) o=burger(k.slice(3).split(",").map(x=>x.trim()),hash(k));
     else if(k.startsWith("cb:")) o=combo(k.slice(3),hash(k));
     else if(k.startsWith("pz:")) o=pizza(k.slice(3),hash(k));
+    else if(k.startsWith("hd:")) o=kikao(k.slice(3).split(",").map(x=>x.trim()),hash(k));
     else o=solo(k,hash(k));
     return cache[k]=o; }
   const uri=k=>{ const s=svg(k); return s?"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s.replace("<svg ",`<svg xmlns="http://www.w3.org/2000/svg" `).replace(/(<svg[^>]*>)/,`$1<defs>${DEFS}</defs>`)):""; };
@@ -780,61 +816,91 @@ let ACOMP=[{id:"op1",nome:"Opção 1",itens:"",fds:false}];
 let OPCIONAIS=[];
 let ADICIONAIS=[], VALOR_ADICIONAL=0;
 let PORCOES=[], VALORES_PORCAO=[5];
-/* Seções: "esp" = Combos · "dia" = Sanduíches · "fds" = Pizzas (Média/Grande). */
+/* Seções: "esp" = Combos · "dia" = Sanduíches · "kik" = Kikão · "fds" = Pizzas (Média/Grande) · "gri" = Trindade Grill. */
 let PRATOS=[], BEBIDAS=[], SOBREMESAS=[];
-/* cardápio inicial do Lanche Trindade (tirado da arte do cliente em 05/12/2026; a arte veio pequena: ⚠️ conferir preços com o dono).
+/* versão do cardápio: o que o painel salvou numa versão mais antiga não substitui estes itens (os bairros e os dados da loja continuam valendo) */
+const MENU_VER=2;
+/* cardápio do Lanche Trindade (artes enviadas pelo dono em 08/12/2026: mesma ordem e mesmos preços).
    Daqui para frente quem manda é o painel (🍽️ Editar cardápio). */
 (()=>{ const C=(n,p,img,d,tag)=>({s:"esp",n,p,img,d,...(tag?{tag}:{})}), S=(n,p,img,d,tag)=>({s:"dia",n,p,img,d:d||ART.desc(img),...(tag?{tag}:{})}),
-    P=(n,m,g,img,d)=>({s:"fds",n,img,d,tam:[["Média",m],["Grande",g]]});
+    K=(n,p,img,d)=>({s:"kik",n,p,img,d:d||""}), P=(n,m,g,img,d)=>({s:"fds",n,img,d,tam:[["Média",m],["Grande",g]]}),
+    GR=(n,p,d)=>({s:"gri",n,p,img:"fotos/grill-carne.jpg",d,fixo:"Arroz, Macarrão, Maionese, Farofa, Batata frita"}), F=n=>`fotos/combo-${String(n).padStart(2,"0")}.jpg`;
+  const SUCO=["Maracujá","Acerola","Goiaba","Cupuaçu"];
   const B={
   pratos:[
-    C("Combo 1",20,"cb:1b+f+lata","1 X-Burguer + batata frita + refri lata"),
-    C("Combo 2",30,"cb:2b+1l","2 X-Burguer + refri 1 L"),
-    C("Combo 3",35,"cb:3b+1l","3 X-Burguer + refri 1 L"),
-    C("Combo 4",48,"cb:4b+2l","4 X-Burguer + refri 2 L"),
-    C("Combo 5",55,"cb:5b+f+2l","5 X-Burguer + batata frita + refri 2 L"),
-    C("Combo 6",70,"cb:6b+2l","6 X-Burguer + refri 2 L"),
-    C("Combo 7",90,"cb:8b+2l","8 X-Salada + refri 2 L","Família"),
-    C("Combo 8",105,"cb:10b+2l","10 X-Salada + refri 2 L","Família"),
-    C("Combo 9",30,"cb:3b","3 X-Burguer","Promoção"),
-    C("Combo 10",20,"cb:1h+f+lata","1 cachorro-quente + batata frita + refri lata"),
-    C("Combo 11",25,"cb:2h+1l","2 cachorros-quentes + refri 1 L"),
-    C("Combo 12",38,"cb:4h+2l","4 cachorros-quentes + refri 2 L"),
-    C("Combo 13",40,"cb:2b+2h+1l","2 X-Burguer + 2 cachorros-quentes + refri 1 L"),
-    C("Combo 14",18,"cb:1p+f+lata","1 pastel + batata frita + refri lata"),
-    C("Combo 15",20,"cb:1p+f+1l","1 pastel + batata frita + refri 1 L"),
-    C("Combo 16",45,"cb:2b+1h+1p+1l","2 X-Burguer + 1 cachorro-quente + 1 pastel + refri 1 L"),
-    C("Combo 17",40,"cb:2b+2p+1l","2 X-Salada + 2 pastéis + refri 1 L"),
-    C("Combo 18",28,"cb:1b+f+lata","1 X-Bacon + batata frita + refri lata"),
+    C("Combo 1",20,F(1),"1 X-Salada + batata 180 ml + 1 refri lata"),
+    C("Combo 2",30,F(2),"2 X-Salada + 1 Coca-Cola 1 L"),
+    C("Combo 3",35,F(3),"3 X-Salada + 1 Regente 1,5 L"),
+    C("Combo 4",48,F(4),"4 X-Salada + 1 Regente 2 L"),
+    C("Combo 5",65,F(5),"5 X-Salada + 1 Coca-Cola 2 L"),
+    C("Combo 6",75,F(6),"6 X-Salada + 1 Coca-Cola 2 L"),
+    C("Combo 7",95,F(7),"8 X-Salada + 1 Coca-Cola 2 L"),
+    C("Combo 8",115,F(8),"10 X-Salada + 1 Coca-Cola 2 L"),
+    C("Combo 9",30,F(9),"3 X-Salada","Super promo"),
+    C("Combo 10",40,F(10),"3 X-Salada + 1 Coca-Cola 1 L"),
+    C("Combo 11",30,F(11),"1 X-Tudo + batata 180 ml + 1 Coca-Cola lata"),
+    C("Combo 12",22,F(12),"1 X-Salada Especial + batata 180 ml + 1 Coca-Cola lata"),
+    C("Combo 13",45,F(13),"2 X-Salada Especial + batata 180 ml + 1 Coca-Cola 1 L"),
+    C("Combo 14",20,F(14),"1 Mistão + batata 180 ml + 1 Coca-Cola lata"),
+    C("Combo 15",15,F(15),"3 Kikão"),
+    C("Combo 16",20,F(16),"1 Kikão especial + batata 180 ml + 1 Coca-Cola lata"),
+    C("Combo 17",20,F(17),"3 Kikão + 1 refrigerante 1,5 L"),
+    C("Combo 18",36,F(18),"6 Kikão + 1 refrigerante 1,5 L"),
+    C("Combo 19",40,F(19),"2 X-Salada + 2 Kikão + 1 Coca-Cola 1 L"),
+    C("Combo 20",20,F(20),"1 pastel especial + batata 180 ml + 1 Coca-Cola lata"),
+    C("Combo 21",28,F(21),"2 pastéis especiais + batata 300 ml + 1 Coca-Cola 1 L"),
+    C("Combo 22",50,F(22),"2 X-Salada + 2 Kikão + 2 pastéis + 1 refri 2 L"),
+    C("Combo 23",50,F(23),"2 X-Salada Especial + 2 Kikão especial + 1 Coca-Cola 1 L"),
+    C("Combo 24",35,F(24),"1 hambúrguer artesanal + batata 180 ml + 1 Coca-Cola lata"),
+    C("Combo 25",60,F(25),"2 hambúrgueres artesanais + 1 Coca-Cola 1 L"),
+    C("Combo 26",38,F(26),"5 pastéis + 1 refrigerante 2 L"),
+    C("Combo 27",40,F(27),"3 X-Salada + batata frita 300 ml + 1 refrigerante 1,5 L"),
     S("Hambúrguer",8,"bg:pat"),
     S("Bauru",8,"bg:ham,che,tom"),
-    S("X-Burguer",9,"bg:pat,che"),
-    S("X-Maionese",9,"bg:pat,che,may"),
-    S("Americano",9,"bg:ham,che,egg,let,tom"),
+    S("X-Burg",10,"bg:pat,che"),
+    S("X-Maionese",8,"bg:pat,che,may"),
+    S("Americano",8,"bg:ham,che,egg,let,tom"),
     S("X-Salada",12,"bg:pat,che,let,tom"),
-    S("X-Salada Especial",16,"bg:pat,ham,che,egg,let,tom"),
-    S("X-Salada Acebolado",12,"bg:pat,che,oni,let,tom"),
-    S("X-Bacon",16,"bg:pat,che,bac,let,tom"),
-    S("X-Calabresa",16,"bg:pat,che,cal,let,tom"),
-    S("X-Salsicha",15,"bg:pat,che,sal,let"),
+    S("X-Salada Especial",14,"bg:pat,ham,che,egg,let,tom"),
+    S("X-Salada Acebolado",13,"bg:pat,che,oni,let,tom"),
+    S("X-Bacon",14,"bg:pat,che,bac,let,tom"),
+    S("X-Calabresa",14,"bg:pat,che,cal,let,tom"),
+    S("X-Salsicha",14,"bg:pat,che,sal,let"),
     S("X-Calabresa Acebolado",15,"bg:pat,che,cal,oni"),
     S("X-Tudo",20,"bg:pat,che,ham,egg,bac,cal,let,tom",null,"Mais pedido"),
     S("X-Turbo",22,"bg:pat,che,pat,che,egg,bac,cal,let,tom",null,"Duplo"),
-    S("Peito",7,"bg:chk,may"),
-    S("Peitão",10,"bg:chk,che,let,tom"),
-    S("Peitão Turbo",15,"bg:chk,che,egg,bac,let,tom"),
+    S("Misto",7,"bg:ham,che"),
+    S("Mistão",10,"bg:ham,che,egg,ham,che"),
+    S("Mistão Turbo",15,"bg:ham,che,egg,bac,ham,che,tom"),
     S("Queijinho",7,"bg:che,che"),
     S("Queijão",10,"bg:che,ham,che,tom"),
     S("Hambúrguer Artesanal",25,"bg:pat,che,bac,oni,let,tom","Pão especial, hambúrguer artesanal, queijo, bacon, cebola, alface e tomate","Artesanal"),
+    K("Kikão Simples",6,"hd"),
+    K("Kikão c/ Queijo",10,"hd:che"),
+    K("Kikão c/ Bacon",10,"hd:bac"),
+    K("Kikão c/ Calabresa",10,"hd:cal"),
+    K("Kikão Turbo",15,"hd:che,bac,cal"),
     P("Pizza Calabresa",25,35,"pz:cal","Molho de tomate, mussarela, calabresa, cebola e orégano"),
-    P("Pizza Mussarela",25,35,"pz:mus","Molho de tomate, mussarela, azeitona e orégano"),
+    P("Pizza Mussarela",25,35,"pz:mus","Molho de tomate, mussarela e orégano"),
     P("Pizza Portuguesa",30,40,"pz:por","Molho, mussarela, presunto, ovo, cebola, azeitona e orégano"),
-    P("Pizza 4 Queijos",30,40,"pz:4q","Mussarela, provolone, parmesão e catupiry")],
-  sobremesas:[["Pastéis Trindade",[["Pastel de queijo",8],["Pastel de frango",8],["Pastel de carne de sol",8],["Pastel de banana com queijo",8],["Pastel de calabresa com queijo",8],["Pastel de presunto e queijo",8]]],
-              ["Batata simples",[["Batata média",10],["Batata grande",15]]],
-              ["Batata especial",[["Batata especial",20,["Queijo","Calabresa","Bacon"]]]]],
-  bebidas:[["Sucos Trindade",[["Suco 400 ml",10,["Maracujá","Acerola","Goiaba","Cupuaçu"]],["Suco 500 ml",12,["Maracujá","Acerola","Goiaba","Cupuaçu"]],["Jarra de 1 L",20,["Maracujá","Acerola","Goiaba","Cupuaçu"]]]],
-           ["Refrigerantes",[["Refri lata",6,["Coca-Cola","Guaraná","Fanta Laranja"]],["Refri 1 L",10],["Refri 2 L",14]]]],
+    P("Pizza 4 Queijos",30,40,"pz:4q","Quatro tipos de queijo"),
+    P("Pizza Bacon",40,50,"pz:bac","Molho de tomate, mussarela e bacon"),
+    P("Pizza Carne",40,50,"pz:car","Molho de tomate, mussarela e carne"),
+    P("Pizza Frango Catupiry",40,50,"pz:fra","Molho de tomate, mussarela, frango e catupiry"),
+    GR("Carne Chapa",25,"Carne na chapa com acompanhamentos"),
+    GR("Carne Mista",25,"Carnes na chapa com acompanhamentos"),
+    GR("Peito de Frango",25,"Peito de frango na chapa com acompanhamentos"),
+    GR("Linguiça",20,"Linguiça na chapa com acompanhamentos"),
+    GR("Bisteca Chapa",30,"Bisteca na chapa com acompanhamentos"),
+    GR("Picanha Chapa",35,"Picanha na chapa com acompanhamentos")],
+  sobremesas:[["Pastéis Trindade",[["Pastel de Queijo (mussarela)",6],["Pastel Mistão (carne, queijo e ovo)",6],["Pastel de Carne de Sol (carne, banana e queijo)",6],["Pastel de Banana c/ Queijo",6],["Pastel de Calabresa c/ Queijo (e orégano)",6],["Pastel de Frango",6]]],
+              ["Batata simples",[["Batata simples média",10],["Batata simples grande",15]]],
+              ["Batata especial",[["Batata especial",20,["Queijo","Calabresa","Bacon"]]]],
+              ["Batata turbo",[["Batata Turbo (queijo, calabresa e bacon)",25]]],
+              ["Sobremesas",[["Salada de fruta",10],["Bolo de pote",10]]]],
+  bebidas:[["Sucos Trindade",[["Suco 400 ml",10,SUCO],["Suco 500 ml",12,SUCO],["Jarra de suco 1 L",24,SUCO]]],
+           ["Refrigerantes",[["Refrigerante lata",6,["Coca-Cola","Guaraná","Fanta Laranja"]],["Coca-Cola 1 L",12],["Coca-Cola 2 L",16],["Refrigerante 1,5 L",7,["Regente","Magistral"]],["Refrigerante 2 L",8,["Regente","Magistral"]],["Baré 2 L",10]]],
+           ["Água",[["Água mineral",4]]]],
   acomp:[{id:"op1",nome:"Opção 1",itens:"",fds:false}], opcionais:[], adicionais:[], valorAdicional:0, porcoes:[], valoresPorcao:[5]};
   PRATOS=B.pratos; BEBIDAS=B.bebidas; SOBREMESAS=B.sobremesas; ACOMP=B.acomp; OPCIONAIS=B.opcionais; ADICIONAIS=B.adicionais; VALOR_ADICIONAL=B.valorAdicional; PORCOES=B.porcoes; VALORES_PORCAO=B.valoresPorcao; })();
 
@@ -854,7 +920,7 @@ const fmtTel=n=>{const d=n.slice(2);return `(${d.slice(0,2)}) ${d.slice(2,7)}-${
 /* ======================= render ======================= */
 const FOTO_PADRAO="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><radialGradient id="g" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#4a2a16"/><stop offset="1" stop-color="#160c07"/></radialGradient></defs><rect width="400" height="300" fill="url(#g)"/><text x="200" y="185" font-size="120" text-anchor="middle">🍔</text></svg>');
 let FOTOS={};   /* fotos trocadas pelo dono no painel */
-const ehUrl=k=>/^https:\/\//i.test(String(k||"").trim());
+const ehUrl=k=>/^https:\/\//i.test(String(k||"").trim())||/^fotos\/[\w.-]+\.(jpe?g|png|webp)$/i.test(String(k||"").trim());   /* link ou foto que vem com o site (pasta fotos/) */
 const fotoDe=k=>FOTOS[k]||(ehUrl(k)?String(k).trim():ART.uri(k)||FOTO_PADRAO);
 /* desenho animado (SVG na página) ou, se o dono trocou, a foto */
 const artHTML=(k,alt)=>FOTOS[k]||ehUrl(k)?`<img class="foto" src="${esc(FOTOS[k]||String(k).trim())}" alt="${esc(alt||"")}" loading="lazy" decoding="async">`:(ART.svg(k)||`<img src="${FOTO_PADRAO}" alt="">`);
@@ -863,7 +929,8 @@ function renderAll(){
   calcFDS();
 $("#addrT").textContent=CONFIG.endereco; $("#addr").href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(/manaus/i.test(CONFIG.endereco)?CONFIG.endereco:CONFIG.endereco+", Manaus - AM");
 $("#zap").href="https://wa.me/"+CONFIG.whatsapp; $("#zapT").textContent=fmtTel(CONFIG.whatsapp); $("#zap").style.display=CONFIG.whatsapp?"":"none";
-["dia","esp","fds"].forEach(k=>{ const s=$("#s-"+k); if(s) s.hidden=!PRATOS.some(p=>p.s===k); }); $("#s-sob").hidden=!SOBREMESAS.length; $("#s-beb").hidden=!BEBIDAS.length;
+const ehDoce=g=>/sobremesa|doce/i.test(g[0]), SOB1=SOBREMESAS.filter(g=>!ehDoce(g)), SOB2=SOBREMESAS.filter(ehDoce);
+["dia","esp","fds","kik","gri"].forEach(k=>{ const s=$("#s-"+k); if(s) s.hidden=!PRATOS.some(p=>p.s===k); }); $("#s-sob").hidden=!SOB1.length; $("#s-doc").hidden=!SOB2.length; $("#s-beb").hidden=!BEBIDAS.length;
 $$(".chip").forEach(c=>{ const s=document.getElementById(c.dataset.go); c.hidden=!s||s.hidden; });
 $("#fdsTxt").textContent="Média ou grande, sai quentinha";
 /* o Trindade não tem prato com acompanhamento nem cardápio de fim de semana: tudo é item direto */
@@ -875,6 +942,12 @@ dishHTML=(p,i)=>`<button class="dish reveal${p.s==="fds"?" pz":""}${p.lock?" loc
   ${p.tag&&!p.off?`<span class="wk">${esc(p.tag)}</span>`:""}</button>`;
 bigHTML=dishHTML;
 comboHTML=(p,i)=>{ const m=String(p.n).match(/(\d+)\s*$/), nm=m?String(p.n).slice(0,m.index).trim():p.n;
+  /* combo com a foto da arte do cliente: a foto já traz o número e o preço; o preço atual vai no rodapé */
+  if(FOTOS[p.img]||ehUrl(p.img)) return `<button class="cb cbf reveal${p.lock?" lock":""}" style="--d:${(i%2)*.08}s" data-open="${p.id}" aria-label="${esc(p.n)}, ${brl(p.min)}">
+  <div class="ad">${artHTML(p.img,p.n)}</div>
+  <div class="cd">${esc(p.d||"")}</div>
+  ${p.tag||p.off?`<span class="wk" style="top:8px;right:8px;font-size:9.5px;padding:3px 7px">${esc(p.off?"Esgotado hoje":p.tag)}</span>`:""}
+  <div class="ft">${p.off?"ESGOTADO HOJE":`${brl(p.min)} · PEÇA JÁ ➜`}</div></button>`;
   return `<button class="cb reveal${p.lock?" lock":""}" style="--d:${(i%2)*.08}s" data-open="${p.id}">
   <div class="hd"><span class="cn">${esc(nm.toUpperCase())}${m?` <b>${m[1]}</b>`:""}</span></div>
   <div class="cp">${p.tams.length>1?"<small>a partir de</small>":""}${brl(p.min)}</div>
@@ -885,11 +958,13 @@ comboHTML=(p,i)=>{ const m=String(p.n).match(/(\d+)\s*$/), nm=m?String(p.n).slic
 $("#lEsp").innerHTML=PRATOS.filter(p=>p.s==="esp").map(comboHTML).join("");
 $("#lDia").innerHTML=PRATOS.filter(p=>p.s==="dia").map(dishHTML).join("");
 $("#lFds").innerHTML=PRATOS.filter(p=>p.s==="fds").map(dishHTML).join("");
+$("#lKik").innerHTML=PRATOS.filter(p=>p.s==="kik").map(dishHTML).join("");
+$("#lGri").innerHTML=PRATOS.filter(p=>p.s==="gri").map(dishHTML).join("");
 SIMPLES={}; sid=0;
 paper=(gs,K)=>gs.map(([t,its])=>[t,its.map(x=>x[2]?[x[0],x[1],x[2].filter(f=>!OFF["Sabores|"+x[0]+"|"+f])]:x).filter(x=>!OFF[K+"|"+x[0]]&&(!x[2]||x[2].length))]).filter(g=>g[1].length).map(([t,its])=>`<div class="pg"><h4>${esc(t)}</h4>${its.map(([n,pr,fl])=>{ const id="b"+(sid++); SIMPLES[id]={n,pr,fl};
   return `<button class="row lin${fl?" star":""}" data-simple="${id}" style="transition-delay:${(sid%8)*.05}s"><span>${esc(n)}${fl?`<br><small>${esc(fl.join(" · "))}</small>`:""}</span><span class="dt"></span><b>${brl(pr)}</b><span class="ad">+</span></button>`; }).join("")}</div>`).join("");
 const artRow=ks=>`<div class="pgart">${ks.map(k=>ART.svg(k)).join("")}</div>`;
-$("#pBeb").innerHTML=artRow(["suco","lata","2l"])+paper(BEBIDAS,"Bebidas"); $("#pSob").innerHTML=artRow(["pa","fr"])+paper(SOBREMESAS,"Sobremesas");
+$("#pBeb").innerHTML=artRow(["suco","lata","2l"])+paper(BEBIDAS,"Bebidas"); $("#pSob").innerHTML=artRow(["pa","fr"])+paper(SOB1,"Sobremesas"); $("#pDoc").innerHTML=paper(SOB2,"Sobremesas");
 
   if(window.__obs) $$(".reveal:not(.in)").forEach(e=>REDUZ?e.classList.add("in"):io.observe(e));
 }
@@ -958,7 +1033,22 @@ function embers(cv,n,full){ if(REDUZ) return; const c=cv.getContext("2d"); let W
 embers($("#embers"),26,false);
 const intro=$("#intro"); let gone=false;
 function enter(){ if(gone) return; gone=true; intro.classList.add("out"); setTimeout(()=>intro.remove(),1000); }
-if(REDUZ||sessionStorage.getItem("trindade_intro")) { intro.remove(); gone=true; } else { try{sessionStorage.setItem("trindade_intro","1")}catch(e){} setTimeout(enter,3200); intro.onclick=enter; }
+/* o Trindade entra pela esquerda segurando a logo, levanta a mão e coloca a logo no meio da tela */
+function introAnim(){ const lg=intro.querySelector(".tlogo"), gy=intro.querySelector(".guy"); if(!lg||!gy||!lg.animate) { if(lg) lg.style.opacity=1; if(gy) gy.style.opacity=1; return; }
+  const L=lg.getBoundingClientRect(), I=intro.getBoundingClientRect(), gw=gy.offsetWidth, gh=gw*645/320, gl=gy.offsetLeft;
+  if(!(L.width>20&&gw>20)){ lg.style.opacity=1; gy.style.opacity=1; gy.style.transform="none"; return; }   /* tela sem tamanho (ex.: cópia escondida do painel) */
+  const s0=Math.min(.55,gw*.62/L.width), hx=Math.max(gl+gw*.36,L.width*s0/2+8), hy=I.height-gh+gh*.57;   /* a mão (onde ele segura o lanche), sem cortar a logo na borda */
+  const cx=L.left-I.left+L.width/2, cy=L.top-I.top+L.height/2, dx=hx-cx, dy=hy-cy, sx=-(gl+gw)*1.08;
+  const D=2400, k=(o,tr,ez)=>({offset:o,transform:tr,opacity:1,easing:ez||"ease-out"});
+  gy.animate([k(0,`translateX(${sx}px)`,"cubic-bezier(.2,1.2,.4,1)"),k(.34,"translateX(0)"),k(.46,"translateY(-12px) rotate(3deg)","ease-in-out"),k(.66,"translateY(-4px) rotate(-2deg)"),k(.84,"translateY(0) rotate(1deg)"),k(1,"none")],{duration:D,fill:"forwards"});
+  lg.animate([k(0,`translate(${(dx+sx).toFixed(1)}px,${dy.toFixed(1)}px) scale(${s0.toFixed(3)}) rotate(-8deg)`,"cubic-bezier(.2,1.2,.4,1)"),
+    k(.34,`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${s0.toFixed(3)}) rotate(-8deg)`,"ease-in-out"),
+    k(.46,`translate(${dx.toFixed(1)}px,${(dy-22).toFixed(1)}px) scale(${(s0*1.08).toFixed(3)}) rotate(-3deg)`,"cubic-bezier(.4,0,.3,1)"),
+    k(.7,`translate(${(dx*.3).toFixed(1)}px,${(dy*.3-70).toFixed(1)}px) scale(${((s0+1)/2).toFixed(3)}) rotate(7deg)`,"ease-out"),
+    k(.84,"translate(0,-16px) scale(1.06) rotate(-2deg)","ease-in"),k(.91,"translate(0,4px) scale(.97,1.03)","ease-out"),k(1,"none")],{duration:D,fill:"forwards"});
+  setTimeout(()=>{ if(gone) return; const r=document.createElement("i"); r.className="tlRing"; r.style.left=cx+"px"; r.style.top=cy+"px"; intro.appendChild(r); setTimeout(()=>r.remove(),900); },D*.9);
+}
+if(REDUZ||sessionStorage.getItem("trindade_intro")) { intro.remove(); gone=true; } else { try{sessionStorage.setItem("trindade_intro","1")}catch(e){} requestAnimationFrame(introAnim); setTimeout(enter,4400); intro.onclick=enter; }
 
 /* ======================= detalhe ======================= */
 let CUR=null,SEL={},Q=1;
@@ -984,15 +1074,17 @@ function drawP(){ const p=CUR.p, uo=usaOp(p), nOpc=uo?2:(p.opc||0), semAc=uo&&!A
      ${PORCOES.filter(([n])=>!OFF["Porcoes|"+n]).length?`<h4 style="margin-top:16px">Porções <span>opcional</span></h4>
      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${PORCOES.filter(([n])=>!OFF["Porcoes|"+n]).map(([n,ic])=>`<button class="ck${SEL.pt===n?" on":""}" data-pt="${esc(n)}" style="display:block;text-align:center;line-height:1.3;padding:11px 8px"><span style="display:block;white-space:nowrap">${ic} ${esc(n)}</span><small style="display:block;opacity:.8;font-size:11.5px">${SEL.por[n]?brl(SEL.por[n]):"toque para escolher"}</small></button>`).join("")}</div>
      ${SEL.pt?`<p style="color:var(--muted);font-size:13px;margin:10px 0 8px">Valor da porção de ${esc(SEL.pt.toLowerCase())}:</p><div class="chips">${VALORES_PORCAO.map(v=>`<button class="ck${SEL.por[SEL.pt]===v?" on":""}" data-pv="${v}">${brl(v)}</button>`).join("")}</div>`:""}`:""}</div>`:""}
-  ${meioOps(p).length?`<div class="blk"><h4>Meio a meio? <span>opcional</span></h4><div class="chips">${meioOps(p).map(o=>`<button class="ck${SEL.m===o.n?" on":""}" data-m="${esc(o.n)}">½ ${esc(o.n.replace(/^Pizza\s+/i,""))}</button>`).join("")}</div>
-     <p class="mm">${SEL.m?`Metade ${esc(p.n.replace(/^Pizza\s+/i,""))} + metade ${esc(SEL.m.replace(/^Pizza\s+/i,""))}. Vale o preço do sabor mais caro.`:"Quer dois sabores? Toque no segundo sabor. Sem escolher, a pizza vem inteira."}</p></div>`:""}
+  ${meioOps(p).length?`<div class="blk"><h4>2 sabores (meio a meio)? <span>opcional</span></h4><div class="chips">${meioOps(p).map(o=>`<button class="ck${SEL.m===o.n?" on":""}" data-m="${esc(o.n)}">½ ${esc(o.n.replace(/^Pizza\s+/i,""))} <small style="opacity:.8">${brl(prTam(o,p.tams[SEL.t][0],SEL.t))}</small></button>`).join("")}</div>
+     <p class="mm" style="color:var(--muted);font-size:13px;margin-top:10px">${SEL.m?`🍕 Metade <b>${esc(p.n.replace(/^Pizza\s+/i,""))}</b> + metade <b>${esc(SEL.m.replace(/^Pizza\s+/i,""))}</b>. Vale o preço do sabor mais caro: <b>${brl(Math.max(p.tams[SEL.t][1],meioPr(p)))}</b>.`:"Quer 2 sabores? Toque no segundo sabor. Vale o preço do sabor mais caro. Sem escolher, a pizza vem inteira."}</p></div>`:""}
   <div class="blk"><h4>Observação</h4><input class="inp" id="dObs" placeholder="Ex.: sem cebola, sem tomate" value="${esc(SEL.obs||"")}"></div>`;
   const pr=Math.max(p.tams[SEL.t][1],meioPr(p))+SEL.x.length*VALOR_ADICIONAL+porTot(); $("#qn").textContent=Q; $("#addP").textContent=brl(pr*Q);
   $("#addT").textContent=!ABERTO?"Indisponível agora":p.off?"Esgotado hoje":p.lock?"Só fim de semana":semAc?"Acompanhamento esgotado hoje":falta?"Escolha pelo menos 1 opcional":"Adicionar"; $("#addB").classList.toggle("dis",!ABERTO||p.lock||semAc||!!falta); }
-/* 🍕 meio a meio: pizzas (seção "esp" sem tamanhos) podem levar metade de outro sabor; vale o preço do mais caro */
-const ehPizza=p=>!!p&&p.s==="esp"&&!p.tam&&/pizza/i.test(p.n);
+/* 🍕 meio a meio: as pizzas (seção "fds", Média/Grande) podem levar metade de outro sabor; vale o preço do sabor mais caro no mesmo tamanho
+   (ex.: Média ½ Calabresa R$ 25 + ½ Frango Catupiry R$ 40 = R$ 40) */
+const ehPizza=p=>!!p&&p.s==="fds";
 const meioOps=p=>ehPizza(p)?PRATOS.filter(o=>o!==p&&ehPizza(o)&&!o.off):[];
-const meioPr=p=>{ const o=SEL.m&&PRATOS.find(x=>x.n===SEL.m&&ehPizza(x)); return o?o.p:0; };
+const prTam=(o,nome,i)=>{ const ts=o.tams||o.tam||[["",o.p]], t=ts.find(x=>nk(x[0])===nk(nome))||ts[i]||ts[ts.length-1]; return t?+t[1]||0:0; };
+const meioPr=p=>{ const o=SEL.m&&PRATOS.find(x=>x.n===SEL.m&&ehPizza(x)); return o?prTam(o,p.tams[SEL.t][0],SEL.t):0; };
 const flDe=n=>{ for(const [,its] of [...BEBIDAS,...SOBREMESAS]) for(const x of its) if(x[0]===n) return x[2]; return null; };
 function drawS(){ const s=CUR.s, esgS=!!s.fl&&!s.fl.length; $(".sheet#det .hi").style.display="none";
   $("#dC").innerHTML=`<h2 style="margin-top:22px;padding-right:50px">${esc(s.n)}</h2><button class="xb" data-close aria-label="Fechar" style="top:14px">✕</button>
@@ -1199,19 +1291,21 @@ DB.ouvirOff(o=>{ OFF=o||{}; try{ if(typeof SEL!=="undefined"&&SEL){ if(SEL.a){ c
 
 /* ======================= cardápio editado pelo painel (a planilha foi desligada) ======================= */
 const limpaP=p=>{ const o={...p}; ["offPlan","off","id","tipo","fdsLock","lock","tams","min"].forEach(k=>delete o[k]); return o; };
-window.MENU_BASE=JSON.parse(JSON.stringify({ pratos:PRATOS.map(limpaP), bebidas:BEBIDAS, sobremesas:SOBREMESAS, acomp:ACOMP.map(({nome,itens,fds})=>({nome,itens,fds})),
+window.MENU_BASE=JSON.parse(JSON.stringify({ ver:MENU_VER, pratos:PRATOS.map(limpaP), bebidas:BEBIDAS, sobremesas:SOBREMESAS, acomp:ACOMP.map(({nome,itens,fds})=>({nome,itens,fds})),
   opcionais:OPCIONAIS, adicionais:ADICIONAIS, valorAdicional:VALOR_ADICIONAL, porcoes:PORCOES, valoresPorcao:VALORES_PORCAO, locais:LOCAIS,
   config:{ whatsapp:CONFIG.whatsapp, endereco:CONFIG.endereco, feriado_hoje:CONFIG.feriado_hoje, aviso:"", taxaDebito:TAXA_CARTAO["Débito"], taxaCredito:TAXA_CARTAO["Crédito"] } }));
-window.MENU_IMG=Object.fromEntries(PRATOS.map(p=>[p.img,ART.uri(p.img)]).filter(x=>x[1]));   /* desenhos para o painel (Editar cardápio) */
+window.MENU_IMG=Object.fromEntries(PRATOS.map(p=>[p.img,ehUrl(p.img)?new URL(p.img,location.href).href:ART.uri(p.img)]).filter(x=>x[1]));   /* desenhos e fotos para o painel (Editar cardápio) */
 let AVISO="";
 function aplicaMenu(m){ if(!m||typeof m!=="object") return; const A=Array.isArray;
+  /* cardápio salvo numa versão antiga (antes das artes de 08/12/2026): vale só para bairros e dados da loja */
+  if((+m.ver||0)>=MENU_VER){
   if(A(m.pratos)&&m.pratos.length) PRATOS=m.pratos.filter(p=>p&&p.n&&!p.oculto).map(limpaP);
   if(A(m.bebidas)) BEBIDAS=m.bebidas.filter(g=>A(g)&&A(g[1])&&g[1].length);
   if(A(m.sobremesas)) SOBREMESAS=m.sobremesas.filter(g=>A(g)&&A(g[1])&&g[1].length);
   if(A(m.acomp)&&m.acomp.length) ACOMP=m.acomp.filter(a=>a&&a.nome).map((a,i)=>({id:"op"+(i+1),nome:a.nome,itens:a.itens||"",fds:!!a.fds}));
   if(A(m.opcionais)) OPCIONAIS=m.opcionais.filter(Boolean); if(A(m.adicionais)) ADICIONAIS=m.adicionais.filter(Boolean);
   if(m.valorAdicional>=0) VALOR_ADICIONAL=+m.valorAdicional; if(A(m.porcoes)) PORCOES=m.porcoes.filter(x=>A(x)&&x[0]);
-  if(A(m.valoresPorcao)&&m.valoresPorcao.length) VALORES_PORCAO=m.valoresPorcao.map(Number).filter(v=>v>0);
+  if(A(m.valoresPorcao)&&m.valoresPorcao.length) VALORES_PORCAO=m.valoresPorcao.map(Number).filter(v=>v>0); }
   if(A(m.locais)&&m.locais.length){ LOCAIS.splice(0,LOCAIS.length,...m.locais); refazLoc(); LOC=(LOC&&LOC_MAP[LOC.n])||(PF.loc&&LOC_MAP[PF.loc])||null; if(LOC) TIPO=LOC.c?"cond":"casa"; }
   const c=m.config||{}; if(c.whatsapp) CONFIG.whatsapp=String(c.whatsapp).replace(/\D/g,""); if(c.endereco) CONFIG.endereco=c.endereco; if(c.feriado_hoje) CONFIG.feriado_hoje=c.feriado_hoje;
   if(c.taxaDebito>=0) TAXA_CARTAO["Débito"]=+c.taxaDebito; if(c.taxaCredito>=0) TAXA_CARTAO["Crédito"]=+c.taxaCredito; AVISO=c.aviso||"";
@@ -1240,48 +1334,19 @@ $("#pBai").onchange=e=>{ LOC=LOC_MAP[e.target.value]||null; e.target.classList.r
 $("#modo").onclick=e=>{ const b=e.target.closest(".ck"); if(b){ MODO=b.dataset.v; drawC(); } };
 $("#pag").onclick=e=>{ const b=e.target.closest(".ck"); if(b){ PAG=b.dataset.v; drawC(); } };
 
-/* ======================= o Trindade: estica o braço e toca com o dedo onde o cliente tocar ======================= */
-(()=>{ const tri=$("#tri"), say=$("#triSay"), fx=$("#armFx"); if(!tri) return;
+/* ======================= o Trindade: fica no canto, dá um pulinho quando o cliente toca num item e conversa ======================= */
+(()=>{ const tri=$("#tri"), say=$("#triSay"); if(!tri) return;
   let falaT; window.triFala=(t,ms)=>{ say.textContent=t; say.classList.add("show"); clearTimeout(falaT); falaT=setTimeout(()=>say.classList.remove("show"),ms||2600); };
   const pick=a=>a[Math.floor(Math.random()*a.length)];
-  /* braço (manga azul-marinho da camiseta + antebraço) e mão apontando: a ponta do dedo fica no (0,0) e aponta para a direita */
-  fx.innerHTML=`<path id="aS" fill="none" stroke="#1d2346" stroke-width="22" stroke-linecap="round"/><path id="aK" fill="none" stroke="#c98a5e" stroke-width="14" stroke-linecap="round"/><path id="aL" fill="none" stroke="#e7b088" stroke-width="4" stroke-linecap="round" opacity=".6"/>
-    <g id="aH"><g id="aH2" stroke="#8a5a3a" stroke-width="1.6" stroke-linejoin="round">
-      <rect x="-52" y="-9" width="34" height="27" rx="11" fill="#d49468"/>
-      <ellipse cx="-20" cy="7" rx="6" ry="3.6" fill="#d8996c"/><ellipse cx="-21" cy="12.5" rx="6" ry="3.6" fill="#d8996c"/><ellipse cx="-23" cy="17" rx="5.5" ry="3.2" fill="#d8996c"/>
-      <rect x="-30" y="-5" width="31" height="10" rx="5" fill="#e3aa7e"/><rect x="-9" y="-3.6" width="7.5" height="5.2" rx="2.4" fill="#f7d6bd" stroke="#c99a7a" stroke-width=".8"/>
-      <path d="M-46 -8Q-36 -16 -24 -9Q-27 -3 -38 -2Z" fill="#e3aa7e"/></g></g>`;
-  const aS=fx.querySelector("#aS"), aK=fx.querySelector("#aK"), aL=fx.querySelector("#aL"), aH=fx.querySelector("#aH"), aH2=fx.querySelector("#aH2");
-  fx.style.display="none"; let raf=0, run=0;
-  const q=(P,C,E,t)=>[(1-t)*(1-t)*P[0]+2*(1-t)*t*C[0]+t*t*E[0],(1-t)*(1-t)*P[1]+2*(1-t)*t*C[1]+t*t*E[1]];
-  const eOut=t=>{ const c=1.5; return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2); }, eIn=t=>t*t*t;
   function burst(x,y){ const r=document.createElement("i"); r.className="tapRing"; r.style.left=x+"px"; r.style.top=y+"px"; document.body.appendChild(r); setTimeout(()=>r.remove(),600);
     for(let k=0;k<7;k++){ const s=document.createElement("i"), a=k/7*6.283+Math.random()*.5, d=18+Math.random()*18; s.className="tapSpk"; s.style.left=x+"px"; s.style.top=y+"px";
       s.style.setProperty("--x",(Math.cos(a)*d).toFixed(0)+"px"); s.style.setProperty("--y",(Math.sin(a)*d).toFixed(0)+"px"); document.body.appendChild(s); setTimeout(()=>s.remove(),550); } }
-  function toca(x,y){
-    if(REDUZ){ burst(x,y); return; }
-    const r=tri.getBoundingClientRect(), S=[r.left+r.width*.8, r.top+r.height*.78], dx=x-S[0], dy=y-S[1], len=Math.hypot(dx,dy);
-    if(len<30){ burst(x,y); return; }
-    const ux=dx/len, uy=dy/len, ang=Math.atan2(dy,dx)*57.2958, flip=ux<0?-1:1, id=++run;
-    tri.style.setProperty("--lean",(Math.max(-1,Math.min(1,ux))*6).toFixed(1)+"deg"); tri.classList.add("hop"); fx.style.display="";
-    aH2.setAttribute("transform",`scale(1 ${flip})`);
-    const OUT=240, HOLD=170, BACK=260, t0=performance.now(); let tocou=false; cancelAnimationFrame(raf);
-    const frame=now=>{ if(id!==run) return; const t=now-t0; let e;
-      if(t<OUT) e=eOut(t/OUT); else if(t<OUT+HOLD) e=1; else if(t<OUT+HOLD+BACK) e=1-eIn((t-OUT-HOLD)/BACK); else { fx.style.display="none"; tri.classList.remove("hop"); return; }
-      const press=t>=OUT&&t<OUT+HOLD?Math.sin((t-OUT)/HOLD*Math.PI):0;
-      if(t>=OUT&&!tocou){ tocou=true; burst(x,y); }
-      const H=[S[0]+dx*e-ux*press*3, S[1]+dy*e-uy*press*3], W=[H[0]-ux*46, H[1]-uy*46], L=Math.hypot(W[0]-S[0],W[1]-S[1]);
-      const C=[(S[0]+W[0])/2-uy*L*.18*flip, (S[1]+W[1])/2+ux*L*.18*flip];
-      const d=`M${S[0].toFixed(1)} ${S[1].toFixed(1)}Q${C[0].toFixed(1)} ${C[1].toFixed(1)} ${W[0].toFixed(1)} ${W[1].toFixed(1)}`, M=q(S,C,W,Math.min(.35,40/Math.max(L,1)));
-      aK.setAttribute("d",d); aL.setAttribute("d",d); aS.setAttribute("d",`M${S[0].toFixed(1)} ${S[1].toFixed(1)}L${M[0].toFixed(1)} ${M[1].toFixed(1)}`);
-      aK.style.opacity=aL.style.opacity=aS.style.opacity=aH.style.opacity=e<.04?0:1;
-      aH.setAttribute("transform",`translate(${H[0].toFixed(1)} ${H[1].toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${(1-press*.1).toFixed(3)})`);
-      raf=requestAnimationFrame(frame); };
-    raf=requestAnimationFrame(frame); }
+  const pula=x=>{ const r=tri.getBoundingClientRect(); tri.style.setProperty("--lean",(x>r.right?5:-5)+"deg"); tri.classList.add("hop"); clearTimeout(tri._h); tri._h=setTimeout(()=>tri.classList.remove("hop"),380); };
   document.addEventListener("pointerdown",e=>{ if(e.button>0||!e.isPrimary) return; if(document.getElementById("intro")) return;
-    if(e.target.closest("#tri")){ tri.classList.add("hop"); setTimeout(()=>tri.classList.remove("hop"),350);
-      triFala(pick(["Tá com fome, né? 😄","Toca no lanche que eu te mostro! 👆","Os combos tão imperdíveis hoje! 🔥","X-Tudo é o mais pedido! 🍔"])); return; }
-    toca(e.clientX,e.clientY); },{capture:true,passive:true});
+    if(e.target.closest("#tri")){ pula(innerWidth); triFala(pick(["Tá com fome, né? 😄","Toca no lanche que você quiser! 👆","Os combos tão imperdíveis hoje! 🔥","Pizza pode ser meio a meio! 🍕"])); return; }
+    if(e.target.closest("[data-open],[data-simple]")){ burst(e.clientX,e.clientY); pula(e.clientX); } },{capture:true,passive:true});
+  /* no celular: enquanto o cliente rola o cardápio ele se abaixa, para não tapar nada; quando para, ele volta */
+  let rT; addEventListener("scroll",()=>{ if(!tri.classList.contains("baixo")) tri.classList.add("baixo"); clearTimeout(rT); rT=setTimeout(()=>tri.classList.remove("baixo"),650); },{passive:true});
   /* falas */
   const oi=()=>setTimeout(()=>triFala("Fala, chefia! Toca no que quiser que eu te mostro 👆",3600),500);
   if(document.getElementById("intro")){ const ob=new MutationObserver(()=>{ if(!document.getElementById("intro")){ ob.disconnect(); oi(); } }); ob.observe(document.body,{childList:true}); } else oi();

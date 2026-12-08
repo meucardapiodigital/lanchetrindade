@@ -201,7 +201,7 @@ $("#bImp").insertAdjacentHTML("afterend",
   `<button class="vbtn" id="gbFin">💰 Financeiro</button><button class="vbtn" id="gbCont">📑 Contador / IR</button>`);
 $(".mn").insertAdjacentHTML("beforeend", `
 <section id="gCard" class="vw gv">
-  <div class="ih"><input id="gcBusca" placeholder="🔎 Buscar prato ou bebida"><button class="tb" id="gcNovo">➕ Novo prato</button><button class="tb" id="gcBeb">🥤 Bebidas</button><button class="tb" id="gcSob">🍟 Pastéis e batatas</button><button class="tb" id="gcExt">🍚 Acompanhamentos e extras</button><button class="tb" id="gcLoja">🏪 Dados da loja</button><a class="tb" href="index.html" target="_blank" style="text-decoration:none">👀 Ver cardápio</a></div>
+  <div class="ih"><input id="gcBusca" placeholder="🔎 Buscar prato ou bebida"><button class="tb" id="gcNovo">➕ Novo prato</button><button class="tb" id="gcBeb">🥤 Bebidas</button><button class="tb" id="gcSob">🍟 Pastéis, batatas e sobremesas</button><button class="tb" id="gcExt">🍚 Acompanhamentos e extras</button><button class="tb" id="gcLoja">🏪 Dados da loja</button><a class="tb" href="index.html" target="_blank" style="text-decoration:none">👀 Ver cardápio</a></div>
   <div class="inf">Toque em <b>✏️ Editar</b> para mudar nome, descrição, preço ou <b>foto</b>. Ao salvar, o cardápio dos clientes muda na hora, em todos os celulares. <b>Ocultar</b> tira o prato do cardápio até você mostrar de novo. Para esgotar só por hoje, use <b>Itens do dia</b>.</div>
   <div id="gcLista"><div class="vazio">Carregando cardápio…</div></div>
 </section>
@@ -240,7 +240,8 @@ $("#gMdl").addEventListener("click", e => { if (e.target.id === "gMdl" || e.targ
    CARDÁPIO (o cardápio inteiro agora é do painel; a planilha foi desligada)
    ===================================================================== */
 let M = null, SALVO = false, BASE = null, IMGS = {}, FT = {}, PRONTO = false, baseP = null;
-const SEC = [["esp", "🔥 Combos"], ["dia", "🍔 Sanduíches"], ["fds", "🍕 Pizzas (tamanhos Média e Grande)"]];   /* Lanche Trindade: nenhuma seção tem acompanhamento nem é só de fim de semana */
+const SEC = [["esp", "🔥 Combos"], ["dia", "🍔 Sanduíches"], ["kik", "🌭 Kikão"], ["fds", "🍕 Pizzas (tamanhos Média e Grande)"], ["gri", "🥩 Trindade Grill"]];   /* Lanche Trindade: nenhuma seção tem acompanhamento nem é só de fim de semana */
+const MENU_VER = 2;   /* igual ao MENU_VER do index.html: cardápio salvo numa versão mais antiga é trocado pelo novo (bairros e dados da loja ficam) */
 const secNome = s => (SEC.find(x => x[0] === s) || [, s])[1];
 const naoPronto = () => { if (PRONTO) return false; alert("Aguarde um instante: o cardápio ainda está carregando. Se demorar, confira a internet e recarregue a página."); return true; };
 
@@ -261,7 +262,12 @@ function carregaBase() {
 }
 function usaMenu(m, salvo) { M = m; SALVO = salvo; PRONTO = true; montaCatalogo(); if (VIEW === "gcard") desenhaCard(); if (VIEW === "gbair") abreBair(true); }
 API.ouvirCardapio(m => {
-  if (m && Array.isArray(m.pratos) && m.pratos.length) { usaMenu(m, true); return; }
+  if (m && Array.isArray(m.pratos) && m.pratos.length && (+m.ver || 0) >= MENU_VER) { usaMenu(m, true); return; }
+  if (m && Array.isArray(m.pratos) && m.pratos.length) {   /* versão antiga: cardápio novo + bairros e dados da loja que o dono já salvou */
+    carregaBase().then(b => { const n = clone(b); if (Array.isArray(m.locais) && m.locais.length) n.locais = m.locais; n.config = Object.assign({}, n.config, m.config || {}); n.ver = MENU_VER; usaMenu(n, true); })
+      .catch(e => { console.warn(e); if (VIEW === "gcard") $("#gcLista").innerHTML = `<div class="vazio">Não consegui abrir o cardápio para editar. Recarregue a página.</div>`; });
+    return;
+  }
   if (SALVO && M) return; /* cache antigo: ignora */
   carregaBase().then(b => { if (!SALVO) usaMenu(clone(b), false); }).catch(e => { console.warn(e); if (VIEW === "gcard") $("#gcLista").innerHTML = `<div class="vazio">Não consegui abrir o cardápio para editar. Abra o painel pelo endereço do site (https://…/painel.html), não pelo arquivo do computador.</div>`; });
 });
@@ -279,7 +285,7 @@ function montaCatalogo() {
     L.push({ cat: t, nome: p.n, preco: tm.map(x => R2(x[1])).join(" / "), tams: tm.map(x => x[0]), key: "Pratos|" + p.n, planilha: true });
   }));
   const grp = (gs, K) => (gs || []).forEach(([g, its]) => (its || []).forEach(x => {
-    L.push({ cat: (K === "Bebidas" ? "Bebidas · " : "Pastéis e batatas · ") + g, nome: x[0], preco: R2(x[1]), key: K + "|" + x[0], planilha: true });
+    L.push({ cat: (K === "Bebidas" ? "Bebidas · " : "Pastéis, batatas e sobremesas · ") + g, nome: x[0], preco: R2(x[1]), key: K + "|" + x[0], planilha: true });
     (x[2] || []).forEach(f => L.push({ cat: "Sabores · " + x[0], nome: f, preco: "", key: "Sabores|" + x[0] + "|" + f, planilha: true, venda: false }));
   }));
   grp(M.bebidas, "Bebidas"); grp(M.sobremesas, "Sobremesas");
@@ -291,6 +297,7 @@ function montaCatalogo() {
 }
 async function salvaMenu(novo, msg) {
   if (naoPronto()) return false;
+  novo.ver = MENU_VER;
   try { await API.salvarCardapio(novo); usaMenu(novo, true); msg && aviso(msg); return true; }
   catch (e) { console.warn(e); alert(erroTxt(e)); return false; }
 }
@@ -308,7 +315,7 @@ function desenhaCard() {
   }).join("");
   const grpTxt = (gs, K, tit, bt) => { const its = (gs || []).flatMap(([g, l]) => (l || []).map(x => ({ g, x }))).filter(({ g, x }) => ok(x[0]) || ok(g)); if (!its.length && q) return "";
     return `<div class="grp"><h3>${tit}<small>${its.length} item(ns)</small></h3><div class="gsum">${its.map(({ x }) => `<span>${esc(x[0])} · ${R(x[1])}${x[2] && x[2].length ? " · " + esc(x[2].join(", ")) : ""}</span>`).join("") || "Nenhum item."}</div><div class="gir"><div class="nm"><small>Grupos: ${esc((gs || []).map(g => g[0]).join(" · ") || "—")}</small></div><div class="gbt"><button class="gx" id="${bt}">✏️ Editar ${tit.toLowerCase().replace(/^\W+/, "")}</button></div></div></div>`; };
-  h += grpTxt(M.bebidas, "Bebidas", "🥤 Bebidas", "gcBeb2") + grpTxt(M.sobremesas, "Sobremesas", "🍟 Pastéis e batatas", "gcSob2");
+  h += grpTxt(M.bebidas, "Bebidas", "🥤 Bebidas", "gcBeb2") + grpTxt(M.sobremesas, "Sobremesas", "🍟 Pastéis, batatas e sobremesas", "gcSob2");
   if (!q) h += `<div class="grp"><h3>🍚 Acompanhamentos e extras</h3><div class="gsum">${(M.acomp || []).map(a => `<span><b>${esc(a.nome)}</b>: ${esc(a.itens)}${a.fds ? " (só fim de semana)" : ""}</span>`).join("")}<span>Opcionais: ${esc((M.opcionais || []).join(", ") || "—")}</span><span>Porções: ${esc((M.porcoes || []).map(x => x[0]).join(", ") || "—")} · ${esc((M.valoresPorcao || []).map(R).join(" / "))}</span></div><div class="gir"><div class="nm"><small>Opção 1/2 dos pratos do dia, opcionais grátis e porções extras.</small></div><div class="gbt"><button class="gx" id="gcExt2">✏️ Editar</button></div></div></div>`;
   $("#gcLista").innerHTML = h || `<div class="vazio">Nada encontrado.</div>`;
 }
@@ -397,9 +404,10 @@ function abreGrupos(k) { if (naoPronto()) return; GF = { k, gs: clone(M[k] || []
 function leGF() { if (!$("#gMb .gpz")) return; GF.gs = $$("#gMb .gpz").map(b => [b.querySelector(".gg").value, [...b.querySelectorAll(".grw")].map(r => [r.querySelector(".t1").value, r.querySelector(".t2").value, r.querySelector(".x3").value])]); }
 function desenhaGF() {
   const beb = GF.k === "bebidas";
-  abreM(beb ? "🥤 Bebidas" : "🍟 Pastéis e batatas", `<p class="mp">Cada grupo é um bloco no cardápio (ex.: ${beb ? "Sucos, Refrigerantes" : "Pastéis, Batata simples, Batata especial"}). Em <b>sabores</b>, separe por vírgula: o cliente escolhe um.</p>
+  abreM(beb ? "🥤 Bebidas" : "🍟 Pastéis, batatas e sobremesas", `<p class="mp">Cada grupo é um bloco no cardápio (ex.: ${beb ? "Sucos, Refrigerantes, Água" : "Pastéis, Batata simples, Batata especial, Sobremesas"}). Em <b>sabores</b>, separe por vírgula: o cliente escolhe um.${beb ? "" : " O grupo com o nome <b>Sobremesas</b> aparece numa parte só dele no cardápio."}</p>
+    ${beb ? `<div class="gdica">🥤 <b>Refrigerantes:</b> cada <b>tamanho</b> é uma linha (Lata, 1 L, 1,5 L, 2 L) com o seu preço. No campo <b>Sabores</b> da linha, escreva os sabores que você tem naquele tamanho, separados por vírgula (ex.: <i>Coca-Cola, Fanta, Magistral, Regente</i>). O cliente escolhe o sabor na hora de pedir. Se um sabor acabar no dia, desligue em <b>Itens do dia</b>.</div>` : ""}
     ${GF.gs.map(([g, its], gi) => `<div class="gpz"><div class="top2"><input class="gg" value="${esc(g)}" placeholder="Nome do grupo"><button type="button" class="gx rm" data-ggdel="${gi}">🗑️ Tirar grupo</button></div>
-      ${its.map((x, ii) => `<div class="grw b3"><input class="t1" value="${esc(x[0])}" placeholder="Nome (ex.: Coca-Cola 1 L)"><input class="t2" inputmode="decimal" value="${x[1] === "" ? "" : esc(typeof x[1] === "number" ? R2(x[1]) : x[1])}" placeholder="0,00"><input class="x3" value="${esc(x[2])}" placeholder="Sabores (opcional)"><button type="button" class="gx rm" data-gidel="${gi}|${ii}" aria-label="Tirar item">✕</button></div>`).join("")}
+      ${its.map((x, ii) => `<div class="grw b3"><input class="t1" value="${esc(x[0])}" placeholder="Nome (ex.: Coca-Cola 1 L)"><input class="t2" inputmode="decimal" value="${x[1] === "" ? "" : esc(typeof x[1] === "number" ? R2(x[1]) : x[1])}" placeholder="0,00"><input class="x3" value="${esc(x[2])}" placeholder="${beb ? "Sabores deste tamanho (ex.: Coca-Cola, Fanta)" : "Sabores (opcional)"}"><button type="button" class="gx rm" data-gidel="${gi}|${ii}" aria-label="Tirar item">✕</button></div>`).join("")}
       <button type="button" class="gx" data-giadd="${gi}">➕ Item neste grupo</button></div>`).join("")}
     <button type="button" class="gx" id="ggAdd">➕ Novo grupo</button>
     <div class="gerr" id="gfErr"></div><div class="gfb"><button class="big" id="ggSalva">💾 Salvar ${beb ? "bebidas" : "pastéis e batatas"}</button></div>`);
