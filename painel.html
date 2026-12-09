@@ -1388,10 +1388,10 @@ function opsESC(ops){ const W=IMP.larg==58?32:48, B=[], add=(...x)=>B.push(...x)
     add(27,97,0,27,69,b?1:0); quebra(asc(a),W).forEach(lin); add(27,69,0); });
   add(27,100,4,29,86,66,0); return new Uint8Array(B); }
 /* Bluetooth (BLE) — serviços usados pelas impressoras térmicas mais comuns */
-const BT_SV=["000018f0-0000-1000-8000-00805f9b34fb","e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455","0000ff00-0000-1000-8000-00805f9b34fb","0000ffe0-0000-1000-8000-00805f9b34fb","0000fee7-0000-1000-8000-00805f9b34fb","0000ae30-0000-1000-8000-00805f9b34fb"];
+const BT_SV=["0000fff0-0000-1000-8000-00805f9b34fb","0000ffb0-0000-1000-8000-00805f9b34fb","0000ae00-0000-1000-8000-00805f9b34fb","0000fee9-0000-1000-8000-00805f9b34fb","000018f0-0000-1000-8000-00805f9b34fb","e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455","0000ff00-0000-1000-8000-00805f9b34fb","0000ffe0-0000-1000-8000-00805f9b34fb","0000fee7-0000-1000-8000-00805f9b34fb","0000ae30-0000-1000-8000-00805f9b34fb"];
 async function btConecta(pedir){ if(!navigator.bluetooth) throw new Error("Este navegador não tem Bluetooth. Use o Google Chrome ou o Edge.");
-  let dev=BT&&BT.dev;
-  if(!dev&&navigator.bluetooth.getDevices){ try{ dev=(await navigator.bluetooth.getDevices()).find(d=>d.id===IMP.btId)||null; }catch(e){} }
+  let dev=pedir?null:BT&&BT.dev;
+  if(!dev&&!pedir&&navigator.bluetooth.getDevices){ try{ dev=(await navigator.bluetooth.getDevices()).find(d=>d.id===IMP.btId)||null; }catch(e){} }
   if(!dev){ if(!pedir) throw new Error("sem-impressora"); dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:BT_SV}); }
   const srv=await dev.gatt.connect(); let ch=null;
   for(const s of await srv.getPrimaryServices()){ let cs=[]; try{ cs=await s.getCharacteristics(); }catch(e){} ch=cs.find(c=>c.properties.writeWithoutResponse||c.properties.write); if(ch) break; }
@@ -1403,8 +1403,9 @@ async function btConecta(pedir){ if(!navigator.bluetooth) throw new Error("Este 
 const SPP="00001101-0000-1000-8000-00805f9b34fb"; let BTSP=null;
 const ehBtPorta=p=>{ try{ return !!p.getInfo().bluetoothServiceClassId; }catch(e){ return false; } };
 async function btClassico(pedir){ if(!navigator.serial) throw new Error("sem-serial");
-  if(BTSP&&BTSP.writable) return BTSP; let p=BTSP||(await navigator.serial.getPorts()).find(ehBtPorta);
-  if(!p){ if(!pedir) throw new Error("sem-impressora"); p=await navigator.serial.requestPort({filters:[{bluetoothServiceClassId:SPP}],allowedBluetoothServiceClassIds:[SPP]}); }
+  if(BTSP&&BTSP.writable&&!pedir) return BTSP; let p=null;
+  if(!pedir){ const ps=await navigator.serial.getPorts(); p=BTSP||ps.find(ehBtPorta)||(IMP.btTipo==="spp"?ps[0]:null)||null; }
+  if(!p){ if(!pedir) throw new Error("sem-impressora"); p=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:[SPP]}); }
   if(!p.writable){ try{ await p.open({baudRate:+IMP.baud||9600}); }catch(e){ if(!p.writable) throw e; } }
   if(p!==BTSP) p.addEventListener("disconnect",()=>{ if(BTSP===p) BTSP=null; desenhaImp(); });
   BTSP=p; IMP.btTipo="spp"; if(!IMP.btNome||pedir) IMP.btNome="Impressora Bluetooth"; salvaImp(); return p; }
@@ -1416,7 +1417,7 @@ async function btEnvia(bytes){ if(IMP.btTipo!=="ble"&&navigator.serial) return b
   for(let i=0;i<bytes.length;i+=100){ const p=bytes.slice(i,i+100); if(semR) await ch.writeValueWithoutResponse(p); else await ch.writeValue(p); await new Promise(r=>setTimeout(r,20)); } }
 /* porta COM / serial — Bluetooth pareado no Windows ou cabo USB-serial; o navegador lembra a porta */
 async function spPorta(pedir){ if(!navigator.serial) throw new Error("Este navegador não tem porta serial. Use o Google Chrome ou o Edge no computador.");
-  if(SP) return SP; let p=(await navigator.serial.getPorts())[0]; if(!p){ if(!pedir) throw new Error("sem-impressora"); p=await navigator.serial.requestPort(); }
+  if(SP&&!pedir) return SP; let p=pedir?null:(await navigator.serial.getPorts())[0]; if(!p){ if(!pedir) throw new Error("sem-impressora"); p=await navigator.serial.requestPort(); }
   try{ await p.open({baudRate:+IMP.baud||9600}); }catch(e){ if(!p.writable) throw e; } SP=p; desenhaImp(); return p; }
 async function spEnvia(bytes){ const p=await spPorta(false), w=p.writable.getWriter(); try{ await w.write(bytes); } finally{ w.releaseLock(); } }
 async function enviaESC(ops){ const b=opsESC(ops); if(IMP.con==="bt") return btEnvia(b); try{ await spEnvia(b); }catch(e){ if(/sem-impressora/.test(e.message)) throw e; try{ await SP.close(); }catch(x){} SP=null; await spEnvia(b); } }
@@ -1428,7 +1429,8 @@ async function imprimeOps(ops,rot){
 async function conectaImp(){ const st=$("#iSt"); st.className="ist"; st.textContent="Conectando…";
   try{ if(IMP.con==="bt"){ if(navigator.serial&&!conectaImp.ble){ if(BTSP){ try{ await BTSP.close(); }catch(e){} BTSP=null; } await btClassico(true); } else { BT=null; await btConecta(true); } } else if(IMP.con==="serial"){ if(SP){ try{ await SP.close(); }catch(e){} SP=null; } await spPorta(true); } desenhaImp();
     const f=IMP_PEND.splice(0); for(const [o,r] of f) await imprimeOps(o,r); }
-  catch(e){ desenhaImp(e.name==="NotFoundError"?new Error(IMP.con==="bt"?"Nenhuma impressora escolhida. Veja as dicas abaixo (a impressora precisa estar ligada e pareada).":"Nenhuma porta escolhida."):e); } finally{ conectaImp.ble=false; } }
+  catch(e){ if(e&&/Failed to open|NetworkError|InvalidStateError/i.test((e.name||"")+" "+(e.message||""))) e=new Error("A impressora foi encontrada, mas não respondeu. Desligue e ligue a impressora, confira se ela não está conectada em outro aparelho e toque em Buscar de novo.");
+    desenhaImp(e.name==="NotFoundError"?new Error(IMP.con==="bt"?"Nenhuma impressora escolhida. Veja as dicas abaixo (a impressora precisa estar ligada e pareada).":"Nenhuma porta escolhida."):e); } finally{ conectaImp.ble=false; } }
 function testeOps(){ return [["c","Lanche Trindade",1,1],["c","TESTE DE IMPRESSÃO",1],["hr"],["r","Bobina",IMP.larg+" mm"],["r","Conexão",CON_NM[IMP.con]],["r","1x Frango Frito","R$ 20,00"],["d","Opção 1: Arroz, feijão e macarrão"],["r","TOTAL","R$ 20,00",1],["hr"],["c","Tudo certo!"]]; }
 function desenhaImp(err){ $$("[data-icon]").forEach(b=>b.classList.toggle("on",b.dataset.icon===IMP.con)); $$("[data-ilarg]").forEach(b=>b.classList.toggle("on",+b.dataset.ilarg===+IMP.larg));
   $("#iBaudS").style.display=IMP.con==="serial"?"":"none"; $("#iBaud").value=String(IMP.baud||9600); $("#iConecta").style.display=IMP.con==="cabo"?"none":""; $("#iConecta").textContent=IMP.con==="bt"?"🔍 Buscar impressora Bluetooth":"🔗 Conectar impressora"; $("#iBtAj").style.display=IMP.con==="bt"?"":"none"; $("#iKiosk").style.display=IMP.con==="cabo"?"":"none";
