@@ -446,7 +446,7 @@ body.vLista .cols,body.vLista .tabs{display:none!important}body.vLista .lst{disp
 #bob b{display:block;font-size:13.5px}#bob small{display:block;color:#bfae8c;font-size:12px;font-weight:600}
 #bob button{flex:none;padding:9px 12px;border-radius:10px;background:var(--y);color:#1a1205;font-weight:800}
 /* impressão: só a comanda, sem páginas em branco */
-#rc .b{font-weight:700}#rc .g{font-size:16px;font-weight:700}#rc .rcL{font-size:16px;font-weight:700;text-align:left}#rc .rcE{font-size:21px;font-weight:800;text-align:center;letter-spacing:1px}#rc .sp{display:block}#rc .r span:first-child{flex:1;padding-right:6px}#rc .d{padding-left:10px}
+#rc .b{font-weight:700}#rc .g{font-size:16px;font-weight:700}#rc .d.b{font-size:14px}#rc .rcI{font-size:22px;line-height:1.15;font-weight:800;text-align:left;margin-top:2px}#rc .rcL{font-size:16px;font-weight:700;text-align:left}#rc .rcE{font-size:21px;font-weight:800;text-align:center;letter-spacing:1px}#rc .sp{display:block}#rc .r span:first-child{flex:1;padding-right:6px}#rc .d{padding-left:10px}
 @media print{body>*:not(#rc){display:none!important}html,body{background:#fff!important;margin:0}#rc{position:static!important;display:block}}
 /* telas menores */
 @media(max-width:1100px){.stt{order:5;width:100%;margin:0}.sk{flex:1}}
@@ -1373,11 +1373,12 @@ function aplicaPagina(){ let s=$("#pgsz"); if(!s){ s=document.createElement("sty
 const asc=s=>String(s??"").replace(/[ªº°]/g,m=>({"ª":"a","º":"o","°":"o"}[m])).replace(/[·•]/g,"-").replace(/[—–]/g,"-").replace(/[“”]/g,'"').replace(/[‘’]/g,"'").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\x20-\x7e]/g,"").replace(/ +/g," ").trim();
 function quebra(s,w){ const out=[]; let l=""; s.split(" ").forEach(p=>{ while(p.length>w){ if(l){ out.push(l); l=""; } out.push(p.slice(0,w)); p=p.slice(w); } if(!p) return; if(!l) l=p; else if((l+" "+p).length<=w) l+=" "+p; else { out.push(l); l=p; } }); if(l) out.push(l); return out.length?out:[""]; }
 /* comanda como lista de linhas: ["c",texto,negrito,grande] centro · ["r",esq,dir,negrito] · ["t",texto,negrito] · ["d",detalhe] · ["hr"] */
-function opsHTML(ops){ return ops.map(([k,a,b,c])=>k==="sp"?`<div class="sp" style="height:${(+a||1)*15}px"></div>`:k==="L"?`<div class="rcL">${esc(a)}</div>`:k==="E"?`<div class="rcE">${esc(a)}</div>`:k==="hr"?"<hr>":k==="c"?`<div class="c${b?" b":""}${c?" g":""}">${esc(a)}</div>`:k==="r"?`<div class="r${c?" b":""}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`:k==="d"?`<div class="d${b?" b":""}">${esc(a)}</div>`:`<div class="${b?"b":""}">${esc(a)}</div>`).join(""); }
+function opsHTML(ops){ return ops.map(([k,a,b,c])=>k==="sp"?`<div class="sp" style="height:${(+a||1)*15}px"></div>`:k==="I"?`<div class="rcI">${esc(a)}</div>`:k==="L"?`<div class="rcL">${esc(a)}</div>`:k==="E"?`<div class="rcE">${esc(a)}</div>`:k==="hr"?"<hr>":k==="c"?`<div class="c${b?" b":""}${c?" g":""}">${esc(a)}</div>`:k==="r"?`<div class="r${c?" b":""}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`:k==="d"?`<div class="d${b?" b":""}">${esc(a)}</div>`:`<div class="${b?"b":""}">${esc(a)}</div>`).join(""); }
 function opsESC(ops){ const W=IMP.larg==58?32:48, B=[], add=(...x)=>B.push(...x), lin=s=>{ for(const ch of s) B.push(ch.charCodeAt(0)); B.push(10); };
   add(27,64,27,116,0,27,50);
   ops.forEach(([k,a,b,c])=>{
     if(k==="sp"){ add(27,97,0); for(let i=0;i<(+a||1);i++) B.push(10); return; }
+    if(k==="I"){ add(27,97,0,27,69,1,29,33,18); quebra(asc(a),W/2).forEach(lin); add(29,33,0,27,69,0); return; }
     if(k==="L"){ add(27,97,0,27,69,1,29,33,17); quebra(asc(a),W/2).forEach(lin); add(29,33,0,27,69,0); return; }
     if(k==="E"){ add(27,97,1,27,69,1,29,33,34); quebra(asc(a),Math.floor(W/3)).forEach(lin); add(29,33,0,27,69,0,27,97,0); return; }
     if(k==="hr"){ add(27,97,0); lin("-".repeat(W)); return; }
@@ -1443,10 +1444,10 @@ function desenhaImp(err){ $$("[data-icon]").forEach(b=>b.classList.toggle("on",b
 function autoConecta(){ if(IMP.con==="bt") (IMP.btTipo!=="ble"&&navigator.serial?btClassico(false):btConecta(false)).then(()=>desenhaImp()).catch(()=>{}); if(IMP.con==="serial") spPorta(false).catch(()=>{}); }
 
 /* nova versão da impressão: mesma comanda de antes, agora em formato de bobina e sem janela quando possível */
-function recibo(p,via2){ const o=[["sp",4]]; /* espaço em branco em cima: é onde a cozinha segura o papel */
+function recibo(p,via2){ const o=[["sp",1]]; /* espaço em branco em cima: é onde a cozinha segura o papel */
   if(via2) o.push(["c","*** 2ª VIA ***",1]);
   /* 1) o que o cliente pediu, grande e à esquerda, para a cozinha */
-  p.itens.forEach(i=>{ o.push(["L",`${i.q}x ${i.n}`]); (i.det||[]).forEach(d=>o.push(["d",d,1])); });
+  p.itens.forEach(i=>{ o.push(["I",`${i.q}x ${i.n}`]); (i.det||[]).forEach(d=>o.push(["d",d,1])); });
   if(p.obs) o.push(["t","OBS: "+p.obs,1]);
   /* 2) entrega ou retirada, bem grande e centralizado */
   o.push(["sp",1],["hr"],["E",p.modo==="entrega"?"ENTREGA":p.modo==="mesa"?"MESA "+(p.mesa||""):"RETIRADA"],["hr"],["sp",1]);
