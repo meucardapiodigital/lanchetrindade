@@ -1405,7 +1405,7 @@ const ehBtPorta=p=>{ try{ return !!p.getInfo().bluetoothServiceClassId; }catch(e
 async function btClassico(pedir){ if(!navigator.serial) throw new Error("sem-serial");
   if(BTSP&&BTSP.writable&&!pedir) return BTSP; let p=null;
   if(!pedir){ const ps=await navigator.serial.getPorts(); p=BTSP||ps.find(ehBtPorta)||(IMP.btTipo==="spp"?ps[0]:null)||null; }
-  if(!p){ if(!pedir) throw new Error("sem-impressora"); p=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:[SPP]}); }
+  if(!p){ if(!pedir) throw new Error("sem-impressora"); p=await navigator.serial.requestPort({filters:[{bluetoothServiceClassId:SPP}],allowedBluetoothServiceClassIds:[SPP]}); }
   if(!p.writable){ try{ await p.open({baudRate:+IMP.baud||9600}); }catch(e){ if(!p.writable) throw e; } }
   if(p!==BTSP) p.addEventListener("disconnect",()=>{ if(BTSP===p) BTSP=null; desenhaImp(); });
   BTSP=p; IMP.btTipo="spp"; if(!IMP.btNome||pedir) IMP.btNome="Impressora Bluetooth"; salvaImp(); return p; }
