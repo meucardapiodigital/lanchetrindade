@@ -1278,7 +1278,7 @@ const noCanal=p=>CANAL==="todos"||canalDe(p)===CANAL;
 let BUSCA="";
 const naBusca=p=>{ if(!BUSCA) return true; const q=BUSCA.replace(/^#/,""); if(/^\d+$/.test(q)) return String(p.num)===q||(q.length>=4&&String((p.cliente&&p.cliente.tel)||"").replace(/\D/g,"").includes(q)); return nk((p.cliente&&p.cliente.nome)||"").includes(nk(q))||(p.mesa&&nk("mesa "+p.mesa).includes(nk(q))); };
 const colsV=()=>CANAL==="balcao"||CANAL==="mesa"?COLS.filter(c=>c[0]!=="saiu"):COLS;
-const CANAIS=[["todos","Todos"],["entrega","🛵 Delivery"],["balcao","🏪 Balcão"],["mesa","🍽️ Mesas"]];
+const CANAIS=[["todos","Todos"],["entrega","🛵 Delivery"],["balcao","🏪 Retirada"],["mesa","🍽️ Mesas"]];
 const ST_LB={recebido:["Novo","s-novo"],preparo:["Em preparo","s-prep"],pronto:["Pronto","s-pronto"],saiu:["Saiu p/ entrega","s-saiu"],entregue:["Finalizado","s-fim"],cancelado:["Cancelado","s-canc"]};
 const CN_LB={entrega:["🛵","Delivery"],balcao:["🏪","Balcão"],mesa:["🍽️","Mesa"]};
 ETQ.liberada="Pago · mesa liberada";
