@@ -332,6 +332,11 @@ body.claro .mn .pill.on{background:#dcfce7}body.claro .mn .pill.off{background:#
 .kpi small{font-weight:700}.kpi b{font-size:23px}
 /* filtro de canais */
 .fbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 22px}
+.pbusca{display:flex;align-items:center;gap:6px;flex:0 1 300px;min-width:200px;padding:0 6px 0 12px;border-radius:12px;background:var(--cbg);border:1px solid var(--ln2)}.pbusca:focus-within{border-color:var(--y)}
+.pbusca input{flex:1;min-width:0;padding:10px 0;border:0;background:transparent;color:inherit;font-size:15px;outline:none}.pbusca input::-webkit-search-cancel-button{display:none}
+.pbusca button{border:0;background:transparent;color:var(--mu);font-size:15px;padding:6px;cursor:pointer}
+.pbres{margin:0 22px 10px;padding:9px 14px;border-radius:12px;background:var(--cbg);border:1px dashed var(--y);font-weight:700;font-size:14px}
+@media(max-width:700px){.pbusca{flex:1 1 100%;order:3}.pbres{margin:0 12px 10px}}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:12px;font-weight:700;font-size:13.5px;background:var(--cbg);border:1px solid var(--ln2);color:var(--tx);transition:.15s}
 .chip:hover{border-color:var(--y)}
@@ -539,7 +544,8 @@ function mountLogo(el,o){ o=o||{}; el.classList.add("lg3d"); el.classList.add(o.
         <div class="kpi"><small>Ticket médio</small><b id="kT">R$ 0,00</b></div>
         <div class="kpi"><small>Em andamento</small><b id="kA">0</b></div>
       </div>
-      <div class="fbar"><div class="chips" id="chips"></div><span class="sp"></span><div class="vsw"><button data-vm="quadro">▦ Quadro</button><button data-vm="lista">☰ Lista</button></div></div>
+      <div class="fbar"><div class="chips" id="chips"></div><label class="pbusca" title="Pesquisar pedido"><span aria-hidden="true">🔎</span><input id="pBusca" type="search" placeholder="Buscar nome ou nº do pedido" autocomplete="off" aria-label="Buscar pedido por nome ou número"><button type="button" id="pBuscaX" aria-label="Limpar busca" hidden>✕</button></label><span class="sp"></span><div class="vsw"><button data-vm="quadro">▦ Quadro</button><button data-vm="lista">☰ Lista</button></div></div>
+      <div id="pBuscaR" class="pbres" hidden></div>
       <div class="tabs" id="tabs"></div>
       <div class="cols" id="cols"></div>
       <div id="lista" class="lst"></div>
@@ -807,7 +813,9 @@ function card(p){ const nx=p.status==="pronto"&&p.modo!=="entrega"?[["entregue",
     ${p.entregador?`<div class="mt">🛵 Motoboy: <b>${esc(p.entregador)}</b>${p.hist&&p.hist.enviado?" · enviado às "+hm(p.hist.enviado):""}</div>`:""}${p.desconto?`<div class="mt dscv">🏷️ Desconto de ${R(p.desconto)}</div>`:""}<div class="tt"><span>Total</span><span>${R(p.total)}</span></div>
     <div class="pg">💳 ${esc(p.pag)}${p.troco?` · troco para R$ ${esc(p.troco)}${trocoDe(p)?` → <b>levar ${R(trocoDe(p))} de troco</b>`:""}`:""}${p.taxa?` · entrega ${R(p.taxa)}`:""}</div></div>
    <div class="ac">${nx.map(([s,t,c])=>`<button class="go ${c}" data-st="${s}" data-id="${p.id}">${t}</button>`).join("")}<button class="sm z" data-zap="${p.id}" title="Enviar para o WhatsApp do entregador">💬</button>${["recebido","preparo"].includes(p.status)?`<button class="sm" data-ed="${p.id}" title="Editar pedido">✏️</button>`:""}<button class="sm" data-calc="${p.id}" title="Dividir conta">🧮</button><button class="sm" data-desc="${p.id}" title="Dar desconto">🏷️</button><button class="sm" data-pr="${p.id}" title="Imprimir">🖨️</button><button class="sm x" data-st="cancelado" data-id="${p.id}" title="Cancelar pedido">✕</button></div></div>`; }
-function desenha(){ const CV=colsV(); if(!CV.some(c=>c[0]===ABA)) ABA=CV[0][0]; const atT=PED.filter(p=>COLS.some(c=>c[0]===p.status)), at=atT.filter(p=>CV.some(c=>c[0]===p.status)&&noCanal(p)), fin=PED.filter(p=>(p.status==="entregue"||p.status==="cancelado")&&noCanal(p)), ok=PED.filter(p=>p.status!=="cancelado");
+function desenha(){ const CV=colsV(); if(!CV.some(c=>c[0]===ABA)) ABA=CV[0][0]; const atT=PED.filter(p=>COLS.some(c=>c[0]===p.status)), at=atT.filter(p=>CV.some(c=>c[0]===p.status)&&noCanal(p)&&naBusca(p)), fin=PED.filter(p=>(p.status==="entregue"||p.status==="cancelado")&&noCanal(p)&&naBusca(p)), ok=PED.filter(p=>p.status!=="cancelado");
+  if(BUSCA){ const pr=CV.find(([k])=>at.some(p=>p.status===k)); if(pr&&!at.some(p=>p.status===ABA)) ABA=pr[0]; if(!at.length&&fin.length) $("#finD").open=true; }
+  $("#pBuscaR").hidden=!BUSCA; if(BUSCA) $("#pBuscaR").textContent=at.length||fin.length?`🔎 ${at.length} pedido(s) em andamento${fin.length?` · ${fin.length} finalizado(s) hoje`:""} para "${BUSCA}"`:`🔎 Nenhum pedido de hoje encontrado para "${BUSCA}"`;
   $("#cols").style.setProperty("--nc",CV.length); $("#cols").innerHTML=CV.map(([k,t])=>{ const l=at.filter(p=>p.status===k); return `<div class="col c-${k}${ABA===k?" on":""}"><h2>${t}<span class="n">${l.length}</span></h2>${l.map(card).join("")||`<div class="vazio">Nenhum pedido aqui</div>`}</div>`; }).join("");
   $("#tabs").innerHTML=CV.map(([k,t])=>`<button class="${ABA===k?"on":""}" data-aba="${k}">${t} (${at.filter(p=>p.status===k).length})</button>`).join("");
   $("#finS").textContent=`Finalizados hoje (${fin.length})`;
@@ -1156,6 +1164,9 @@ async function excluiPedido(id,bt){ const p=achar(id); if(!p) return;
   catch(e){ if(bt) bt.disabled=false; alert(e&&e.code==="permission-denied"?"O Firebase não deixou excluir. É preciso liberar a exclusão de pedidos nas regras do Firestore para a conta da loja.":ERRO(e)); } }
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-del]"); if(b) excluiPedido(b.dataset.del,b); });
 $("#bHist").onclick=()=>mostra(VIEW==="hist"?"pedidos":"hist"); $("#hVolta").onclick=()=>mostra("pedidos");
+const buscaPed=()=>{ BUSCA=$("#pBusca").value.trim(); $("#pBuscaX").hidden=!BUSCA; desenha(); desenhaLista(); };
+$("#pBusca").oninput=buscaPed; $("#pBusca").onkeydown=e=>{ if(e.key==="Escape"){ $("#pBusca").value=""; buscaPed(); } };
+$("#pBuscaX").onclick=()=>{ $("#pBusca").value=""; buscaPed(); $("#pBusca").focus(); };
 $("#hData").onchange=carregaHist; $("#hBusca").oninput=desenhaHist; $("#hModo").onchange=desenhaHist;
 
 /* ---- 🛵 entregas por motoboy ---- */
@@ -1263,6 +1274,9 @@ document.addEventListener("click",e=>{ const x=e.target.closest&&e.target.closes
 let CANAL="todos", VMODO="quadro"; try{ CANAL=localStorage.getItem("painel_canal")||"todos"; VMODO=localStorage.getItem("painel_vmodo")||"quadro"; }catch(e){}
 const canalDe=p=>p.modo==="entrega"?"entrega":p.modo==="mesa"?"mesa":"balcao";
 const noCanal=p=>CANAL==="todos"||canalDe(p)===CANAL;
+/* 🔎 busca de pedido por nome ou número */
+let BUSCA="";
+const naBusca=p=>{ if(!BUSCA) return true; const q=BUSCA.replace(/^#/,""); if(/^\d+$/.test(q)) return String(p.num)===q||(q.length>=4&&String((p.cliente&&p.cliente.tel)||"").replace(/\D/g,"").includes(q)); return nk((p.cliente&&p.cliente.nome)||"").includes(nk(q))||(p.mesa&&nk("mesa "+p.mesa).includes(nk(q))); };
 const colsV=()=>CANAL==="balcao"||CANAL==="mesa"?COLS.filter(c=>c[0]!=="saiu"):COLS;
 const CANAIS=[["todos","Todos"],["entrega","🛵 Delivery"],["balcao","🏪 Balcão"],["mesa","🍽️ Mesas"]];
 const ST_LB={recebido:["Novo","s-novo"],preparo:["Em preparo","s-prep"],pronto:["Pronto","s-pronto"],saiu:["Saiu p/ entrega","s-saiu"],entregue:["Finalizado","s-fim"],cancelado:["Cancelado","s-canc"]};
@@ -1275,7 +1289,7 @@ function desenhaStt(){ const b=PED.filter(noCanal), n=s=>b.filter(p=>p.status===
 function desenhaChips(){ const at=PED.filter(p=>p.status!=="entregue"&&p.status!=="cancelado");
   $("#chips").innerHTML=CANAIS.map(([k,t])=>{ const n=k==="todos"?at.length:at.filter(p=>canalDe(p)===k).length; return `<button class="chip${CANAL===k?" on":""}" data-canal="${k}">${t}${n?`<em>${n}</em>`:""}</button>`; }).join("");
   $$("[data-vm]").forEach(b=>b.classList.toggle("on",b.dataset.vm===VMODO)); document.body.classList.toggle("vLista",VMODO==="lista"); }
-function desenhaLista(){ if(VMODO!=="lista") return; const l=PED.filter(noCanal).slice().sort((a,b)=>b.criado-a.criado);
+function desenhaLista(){ if(VMODO!=="lista") return; const l=PED.filter(p=>noCanal(p)&&naBusca(p)).slice().sort((a,b)=>b.criado-a.criado);
   $("#lista").innerHTML=`<table class="tbl"><thead><tr><th>Pedido</th><th>Canal</th><th>Cliente</th><th>Status</th><th>Tempo</th><th class="r">Total</th><th></th></tr></thead><tbody>${l.map(p=>{ const c=canalDe(p), s=ST_LB[p.status]||[p.status,""], m=min(p), fim=p.status==="entregue"||p.status==="cancelado";
     return `<tr data-ir="${esc(p.id)}" class="${p.status==="recebido"?"rnv":""}"><td><b>#${esc(p.num)}</b></td><td><span class="cnl c-${c}"><i>${CN_LB[c][0]}</i>${CN_LB[c][1]}${c==="mesa"&&p.mesa?" "+esc(p.mesa):""}</span></td><td>${esc(p.cliente.nome)}</td><td><span class="stb ${s[1]}">${s[0]}</span></td><td>${fim?hm(p.criado):m<1?"agora":m+" min"}</td><td class="r"><b>${R(p.total)}</b></td><td class="r"><button class="sm3" data-pr="${esc(p.id)}" title="Imprimir">🖨️</button></td></tr>`; }).join("")||`<tr><td colspan="7" class="vazio">Nenhum pedido hoje${CANAL!=="todos"?" neste canal":""}</td></tr>`}</tbody></table>`; }
 function abreDaLista(id){ const p=PED.find(x=>x.id===id); if(!p) return;
