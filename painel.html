@@ -336,6 +336,10 @@ body.claro .mn .pill.on{background:#dcfce7}body.claro .mn .pill.off{background:#
 .pbusca input{flex:1;min-width:0;padding:10px 0;border:0;background:transparent;color:inherit;font-size:15px;outline:none}.pbusca input::-webkit-search-cancel-button{display:none}
 .pbusca button{border:0;background:transparent;color:var(--mu);font-size:15px;padding:6px;cursor:pointer}
 .pbres{margin:0 22px 10px;padding:9px 14px;border-radius:12px;background:var(--cbg);border:1px dashed var(--y);font-weight:700;font-size:14px}
+.pbx{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:10px;font-weight:400}.pbx>.pbxd{display:none}
+.pbxd{display:flex!important;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;font-size:13px;grid-column:1/-1}.pbxd span{display:flex;gap:6px}
+.pbxd button,.flb button{padding:7px 10px;border-radius:10px;border:1px solid var(--ln2);background:var(--cbg);color:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.flb{display:flex;gap:6px;align-items:center;flex:none}.fl{align-items:center;flex-wrap:wrap}.fl>span:first-child{flex:1;min-width:180px}
 @media(max-width:700px){.pbusca{flex:1 1 100%;order:3}.pbres{margin:0 12px 10px}}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:12px;font-weight:700;font-size:13.5px;background:var(--cbg);border:1px solid var(--ln2);color:var(--tx);transition:.15s}
@@ -677,12 +681,22 @@ const DB = (() => {
       async criar(p) { const ref = col.doc(); await ref.set({ ...p, id: ref.id }); return ref.id; },
       ouvir(id, cb) { return col.doc(id).onSnapshot(s => cb(s.exists ? s.data() : null), () => cb(null)); },
       ouvirHoje(cb, erro) { const h = hojeISO(), o = ontemISO(), L = {}, abertos = p => !["entregue", "cancelado", "aplicada", "recusada"].includes(p.status);
-        const manda = () => { if (L[h] && L[o]) cb([...L[h], ...L[o].filter(abertos)]); };
-        const u1 = col.where("dia", "==", h).onSnapshot(q => { L[h] = q.docs.map(d => d.data()); manda(); }, erro);
+        /* pedidos de ontem: os abertos e os que foram finalizados depois da virada (6h) continuam no painel */
+        const ini = Date.parse(h + "T" + String(VIRADA_H).padStart(2, "0") + ":00:00-04:00"), H = p => p.hist || {},
+          fimHoje = p => Math.max(+H(p).entregue || 0, +H(p).cancelado || 0, +H(p).aplicada || 0, +H(p).recusada || 0) >= ini;
+        L.ab = [];
+        const manda = () => { if (!L[h] || !L[o]) return; const vis = new Set(), r = [];
+          [...L[h], ...L[o].filter(p => abertos(p) || fimHoje(p)), ...L.ab].forEach(p => { if (p && p.id && !vis.has(p.id)) { vis.add(p.id); r.push(p); } }); cb(r); };
+        /* se a conexão cair, religa sozinho em vez de deixar o painel parado */
+        let religando = false; const falhou = e => { if (e && e.code === "permission-denied") { erro && erro(e); return; }
+          console.warn("pedidos", e); if (!religando) { religando = true; setTimeout(() => { try { ligaPedidos(); } catch (x) {} }, 5000); } };
+        const u1 = col.where("dia", "==", h).onSnapshot(q => { L[h] = q.docs.map(d => d.data()); manda(); }, falhou);
         const u2 = col.where("dia", "==", o).onSnapshot(q => { L[o] = q.docs.map(d => d.data()); manda(); }, () => { L[o] = []; manda(); });
-        return () => { u1(); u2(); }; },
+        /* TODOS os pedidos em andamento, de qualquer dia: pega o pedido de celular com data/hora errada ou que ficou aberto de outro dia */
+        const u3 = col.where("status", "in", ["recebido", "preparo", "pronto", "saiu"]).onSnapshot(q => { L.ab = q.docs.map(d => d.data()); manda(); }, e => { console.warn("pedidos abertos", e); });
+        return () => { u1(); u2(); u3(); }; },
       excluir(id) { return col.doc(id).delete(); },
-      status(id, st) { return col.doc(id).update({ status: st, ["hist." + st]: Date.now() }); },
+      status(id, st, ex) { return col.doc(id).update({ status: st, ["hist." + st]: Date.now(), ...(ex || {}) }); },
       entrar(email, senha) { return FBAPP.auth().signInWithEmailAndPassword(email, senha); },
       sair() { return FBAPP.auth().signOut(); },
       logado(cb) { return FBAPP.auth().onAuthStateChanged(u => cb(!!u, u && u.email)); },
@@ -709,9 +723,9 @@ const DB = (() => {
     modo: "demo",
     async criar(p) { const id = "d" + Date.now().toString(36); grava([...ler(), { ...p, id }]); return id; },
     ouvir(id, cb) { return sub(() => cb(ler().find(p => p.id === id) || null)); },
-    ouvirHoje(cb) { return sub(() => cb(ler().filter(p => p.dia === hojeISO() || (p.dia === ontemISO() && !["entregue", "cancelado", "aplicada", "recusada"].includes(p.status))))); },
+    ouvirHoje(cb) { return sub(() => cb(ler().filter(p => p.dia === hojeISO() || !["entregue", "cancelado", "aplicada", "recusada"].includes(p.status)))); },
     async excluir(id) { grava(ler().filter(p => p.id !== id)); },
-    async status(id, st) { grava(ler().map(p => p.id === id ? { ...p, status: st, hist: { ...p.hist, [st]: Date.now() } } : p)); },
+    async status(id, st, ex) { grava(ler().map(p => p.id === id ? { ...p, ...(ex || {}), status: st, hist: { ...p.hist, [st]: Date.now() } } : p)); },
     async entrar(email, senha) { if (senha !== "1234") throw new Error("Senha incorreta"); ls.setItem(K + "_login", email || "demo"); },
     async sair() { ls.removeItem(K + "_login"); },
     logado(cb) { cb(!!ls.getItem(K + "_login"), ls.getItem(K + "_login")); return () => {}; },
@@ -813,13 +827,15 @@ function card(p){ const nx=p.status==="pronto"&&p.modo!=="entrega"?[["entregue",
     ${p.entregador?`<div class="mt">🛵 Motoboy: <b>${esc(p.entregador)}</b>${p.hist&&p.hist.enviado?" · enviado às "+hm(p.hist.enviado):""}</div>`:""}${p.desconto?`<div class="mt dscv">🏷️ Desconto de ${R(p.desconto)}</div>`:""}<div class="tt"><span>Total</span><span>${R(p.total)}</span></div>
     <div class="pg">💳 ${esc(p.pag)}${p.troco?` · troco para R$ ${esc(p.troco)}${trocoDe(p)?` → <b>levar ${R(trocoDe(p))} de troco</b>`:""}`:""}${p.taxa?` · entrega ${R(p.taxa)}`:""}</div></div>
    <div class="ac">${nx.map(([s,t,c])=>`<button class="go ${c}" data-st="${s}" data-id="${p.id}">${t}</button>`).join("")}<button class="sm z" data-zap="${p.id}" title="Enviar para o WhatsApp do entregador">💬</button>${["recebido","preparo"].includes(p.status)?`<button class="sm" data-ed="${p.id}" title="Editar pedido">✏️</button>`:""}<button class="sm" data-calc="${p.id}" title="Dividir conta">🧮</button><button class="sm" data-desc="${p.id}" title="Dar desconto">🏷️</button><button class="sm" data-pr="${p.id}" title="Imprimir">🖨️</button><button class="sm x" data-st="cancelado" data-id="${p.id}" title="Cancelar pedido">✕</button></div></div>`; }
-function desenha(){ const CV=colsV(); if(!CV.some(c=>c[0]===ABA)) ABA=CV[0][0]; const atT=PED.filter(p=>COLS.some(c=>c[0]===p.status)), at=atT.filter(p=>CV.some(c=>c[0]===p.status)&&noCanal(p)&&naBusca(p)), fin=PED.filter(p=>(p.status==="entregue"||p.status==="cancelado")&&noCanal(p)&&naBusca(p)), ok=PED.filter(p=>p.status!=="cancelado");
+function desenha(){ const CV=colsV(); if(!CV.some(c=>c[0]===ABA)) ABA=CV[0][0]; const atT=PED.filter(p=>COLS.some(c=>c[0]===p.status)), at=atT.filter(p=>CV.some(c=>c[0]===p.status)&&filtro(p)), fin=PED.filter(p=>(p.status==="entregue"||p.status==="cancelado")&&filtro(p)), ok=PED.filter(p=>p.status!=="cancelado");
   if(BUSCA){ const pr=CV.find(([k])=>at.some(p=>p.status===k)); if(pr&&!at.some(p=>p.status===ABA)) ABA=pr[0]; if(!at.length&&fin.length) $("#finD").open=true; }
-  $("#pBuscaR").hidden=!BUSCA; if(BUSCA) $("#pBuscaR").textContent=at.length||fin.length?`🔎 ${at.length} pedido(s) em andamento${fin.length?` · ${fin.length} finalizado(s) hoje`:""} para "${BUSCA}"`:`🔎 Nenhum pedido de hoje encontrado para "${BUSCA}"`;
+  $("#pBuscaR").hidden=!BUSCA; if(BUSCA){ const ex=BUSCAX.filter(x=>!PED.some(y=>y.id===x.id)).sort((a,b)=>b.criado-a.criado);
+    $("#pBuscaR").innerHTML=`<div>${at.length||fin.length||ex.length?`🔎 ${at.length} em andamento${fin.length?` · ${fin.length} finalizado(s) hoje (veja abaixo)`:""}${ex.length?` · ${ex.length} de outros dias`:""} para "${esc(BUSCA)}"`:BUSCA_N?`🔎 Procurando o pedido ${esc(numBusca(BUSCA))} nos outros dias…`:`🔎 Nenhum pedido encontrado para "${esc(BUSCA)}"`}</div>`
+      +(ex.length?`<div class="pbx">${ex.map(p=>`<div class="pbxd">📅 ${esc(dataBR(p.dia||""))} · ${esc((ST_LB[p.status]||[p.status])[0])}<span><button data-pr="${p.id}" data-via2="1">🖨️ Imprimir</button>${p.status!=="cancelado"?`<button data-ed="${p.id}">✏️ Editar</button>`:""}</span></div>`+card(p)).join("")}</div>`:""); }
   $("#cols").style.setProperty("--nc",CV.length); $("#cols").innerHTML=CV.map(([k,t])=>{ const l=at.filter(p=>p.status===k); return `<div class="col c-${k}${ABA===k?" on":""}"><h2>${t}<span class="n">${l.length}</span></h2>${l.map(card).join("")||`<div class="vazio">Nenhum pedido aqui</div>`}</div>`; }).join("");
   $("#tabs").innerHTML=CV.map(([k,t])=>`<button class="${ABA===k?"on":""}" data-aba="${k}">${t} (${at.filter(p=>p.status===k).length})</button>`).join("");
   $("#finS").textContent=`Finalizados hoje (${fin.length})`;
-  $("#fin").innerHTML=fin.slice().reverse().map(p=>`<div class="fl"><span>${p.status==="cancelado"?"❌":"✔"} #${esc(p.num)} · ${esc(p.cliente.nome)} · ${R(p.total)}</span><span>${hm(p.hist&&p.hist[p.status])}</span></div>`).join("")||`<div class="vazio">Nenhum ainda</div>`;
+  $("#fin").innerHTML=fin.slice().reverse().map(p=>`<div class="fl"><span>${p.status==="cancelado"?"❌":"✔"} #${esc(p.num)} · ${esc(p.cliente.nome)} · ${R(p.total)}</span><span class="flb">${hm(p.hist&&p.hist[p.status])}<button data-pr="${p.id}" data-via2="1" title="Imprimir de novo">🖨️ Imprimir</button>${p.status!=="cancelado"?`<button data-ed="${p.id}" title="Editar o pedido">✏️ Editar</button>`:""}</span></div>`).join("")||`<div class="vazio">Nenhum ainda</div>`;
   const fat=ok.reduce((a,p)=>a+p.total,0); $("#kQ").textContent=ok.length; $("#kV").textContent=R(fat); $("#kT").textContent=R(ok.length?fat/ok.length:0); $("#kA").textContent=atT.length;
   $("#dia").textContent=new Date().toLocaleDateString("pt-BR",{timeZone:"America/Manaus",weekday:"long",day:"2-digit",month:"long"}); window.posDesenha&&posDesenha(); }
 setInterval(()=>{ $("#clock").textContent=new Date().toLocaleTimeString("pt-BR",{timeZone:"America/Manaus",hour:"2-digit",minute:"2-digit"}); if(PED.length) desenha(); },20000);
@@ -902,10 +918,11 @@ function enviaZap(p){ const n=entNum(); if(!n){ ZAP_PEND=p; abreEnt("Cadastre o 
 document.addEventListener("click",async e=>{ const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
   if(d.aba){ ABA=d.aba; desenha(); return; }
   if(d.tg){ const n={...OFFP}; if(n[d.tg]) delete n[d.tg]; else n[d.tg]=true; OFFP=n; desenhaItens(); salvaOff(n); return; }
-  if(d.pr){ const p=PED.find(x=>x.id===d.pr); p&&imprimir(p); return; }
-  if(d.zap){ const p=PED.find(x=>x.id===d.zap); p&&enviaZap(p); return; }
-  if(d.st){ if(d.st==="cancelado"){ const pc=PED.find(x=>x.id===d.id); if(!confirm(`Cancelar o pedido #${pc?pc.num:""}${pc?" de "+pc.cliente.nome:""}? O cliente verá o pedido como cancelado.`)) return; }
-    b.disabled=true; try{ await DB.status(d.id,d.st); if(d.st==="entregue"){ const p=PED.find(x=>x.id===d.id); if(p&&p.modo!=="mesa") lancaVenda({...p,status:"entregue"}); } if(d.st==="preparo"){ const p=PED.find(x=>x.id===d.id); if(p&&!p._imp){ p._imp=1; } } }catch(err){ alert(ERRO(err)); b.disabled=false; } return; }
+  if(d.pr){ const p=achar(d.pr); p&&imprimir(p,!!d.via2); return; }
+  if(d.zap){ const p=achar(d.zap); p&&enviaZap(p); return; }
+  if(d.st){ if(d.st==="cancelado"){ const pc=achar(d.id); if(!confirm(`Cancelar o pedido #${pc?pc.num:""}${pc?" de "+pc.cliente.nome:""}? O cliente verá o pedido como cancelado.`)) return; }
+    b.disabled=true; try{ const pa=achar(d.id), ex=pa&&pa.dia&&pa.dia!==hojeISO()&&pa.dia!==ontemISO()?{dia:hojeISO(),diaOriginal:pa.diaOriginal||pa.dia}:null; /* celular do cliente com data errada: o pedido passa para o dia de hoje e não some */
+    await DB.status(d.id,d.st,ex); if(pa){ Object.assign(pa,ex||{},{status:d.st,hist:{...(pa.hist||{}),[d.st]:Date.now()}}); if(!PED.includes(pa)) desenha(); } if(d.st==="entregue"){ const p=achar(d.id); if(p&&p.modo!=="mesa") lancaVenda({...p,status:"entregue"}); } if(d.st==="preparo"){ const p=PED.find(x=>x.id===d.id); if(p&&!p._imp){ p._imp=1; } } }catch(err){ alert(ERRO(err)); b.disabled=false; } return; }
   if(b.id==="bTeste"){ const n=["Ana","Bruno","Carla","Diego"][Math.floor(Math.random()*4)], t=Date.now();
     await DB.criar({loja:LOJA_ID,num:novoNumero(),dia:hojeISO(),criado:t,status:"recebido",hist:{recebido:t},cliente:{nome:n+" (teste)",tel:"(92) 99999-0000"},modo:"entrega",
       end:{rua:"Rua das Flores, 120",num:"",bairro:"Lago Azul",comp:"",ref:"Perto da escola",loc:""},itens:[{n:"Frango Frito",det:["Opção 1: Arroz, feijão e macarrão","Opcionais: Salada, Maionese"],q:2,p:20},{n:"Coca-Cola 1 L",det:[],q:1,p:10}],
@@ -926,7 +943,8 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") $$(".mdl.on").forE
 /* ---- banco: atualizar um pedido e ler pedidos de outros dias ---- */
 (()=>{ if(DB.modo==="online"){ const col=FBAPP.firestore().collection("lojas").doc(LOJA_ID).collection("pedidos");
     DB.atualizar=(id,c)=>col.doc(id).update(c);
-    DB.listarDia=async dia=>(await col.where("dia","==",dia).get()).docs.map(d=>d.data()); }
+    DB.listarDia=async dia=>(await col.where("dia","==",dia).get()).docs.map(d=>d.data());
+    DB.buscarNum=async n=>(await col.where("num","==",String(n)).get()).docs.map(d=>d.data()); }
   else if(DB.modo==="demo"){ const K="demo_pedidos_"+LOJA_ID, ler=()=>{ try{ return JSON.parse(localStorage.getItem(K)||"[]"); }catch(e){ return []; } };
     DB.atualizar=async(id,c)=>{ const a=ler().map(p=>{ if(p.id!==id) return p; const n={...p};
         for(const [k,v] of Object.entries(c)){ if(k.includes(".")){ const [a1,b1]=k.split("."); n[a1]={...(n[a1]||{}),[b1]:v}; } else n[k]=v; } return n; });
@@ -943,7 +961,7 @@ aplicaTema();
 
 /* ---- pedidos de qualquer dia ---- */
 let HISTD=[], MOTOD=[];
-const achar=id=>PED.find(x=>x.id===id)||HISTD.find(x=>x.id===id)||MOTOD.find(x=>x.id===id);
+const achar=id=>PED.find(x=>x.id===id)||HISTD.find(x=>x.id===id)||MOTOD.find(x=>x.id===id)||BUSCAX.find(x=>x.id===id);
 async function pedidosDoDia(dia){ return dia===hojeISO()?PED.slice():(await DB.listarDia(dia)).filter(p=>!p.alteracaoDe&&!p.alteraDe); }
 const TIPO=p=>p.modo==="entrega"?"🛵 ENTREGA":p.modo==="mesa"?"🍽️ MESA "+esc(p.mesa||""):p.ret?"🏠 RETIRADA":"🏪 BALCÃO";
 const ETQ={alterado:"Alterado",recebido:"Recebido",preparo:"Em preparo",pronto:"Pronto",enviado:"Enviado ao motoboy",saiu:"Saiu p/ entrega",entregue:"Finalizado",cancelado:"Cancelado",impresso:"Impresso"};
@@ -1098,7 +1116,8 @@ async function salvaEd(){ const e=ED, p=e.p, sub=Math.round(e.itens.reduce((a,i)
   if((p.pagamentos||[]).length&&!confirm("Este pedido já tem pagamentos registrados na divisão da conta. Ao alterar, a divisão recomeça. Continuar?")) return;
   const now=Date.now(), itens=e.itens.map(i=>({n:i.n,det:i.det||[],q:i.q,p:i.p})), b=$("#edSalva"); b.disabled=true;
   try{ await DB.atualizar(p.id,{itens,subtotal:sub,taxaCartao,total,alterado:{em:now,por:"loja"},"hist.alterado":now,alteracoes:(p.alteracoes||0)+1,pagamentos:[]});
-    Object.assign(p,{itens,subtotal:sub,taxaCartao,total,alterado:{em:now,por:"loja"},alteracoes:(p.alteracoes||0)+1,pagamentos:[],hist:{...(p.hist||{}),alterado:now}}); fechaM("mEd"); ED=null; desenha();
+    Object.assign(p,{itens,subtotal:sub,taxaCartao,total,alterado:{em:now,por:"loja"},alteracoes:(p.alteracoes||0)+1,pagamentos:[],hist:{...(p.hist||{}),alterado:now}}); fechaM("mEd"); ED=null; desenha(); if(VIEW==="hist") desenhaHist();
+    if(p.status==="entregue"&&window.EDICOES&&EDICOES.ajustaReceita) EDICOES.ajustaReceita({...p}).catch(e=>console.warn("financeiro",e));
     toastS(`✏️ Pedido #${p.num} alterado · toque 🖨️ para imprimir a comanda nova`,3000); }
   catch(err){ alert(ERRO(err)); b.disabled=false; } }
 
@@ -1164,7 +1183,10 @@ async function excluiPedido(id,bt){ const p=achar(id); if(!p) return;
   catch(e){ if(bt) bt.disabled=false; alert(e&&e.code==="permission-denied"?"O Firebase não deixou excluir. É preciso liberar a exclusão de pedidos nas regras do Firestore para a conta da loja.":ERRO(e)); } }
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-del]"); if(b) excluiPedido(b.dataset.del,b); });
 $("#bHist").onclick=()=>mostra(VIEW==="hist"?"pedidos":"hist"); $("#hVolta").onclick=()=>mostra("pedidos");
-const buscaPed=()=>{ BUSCA=$("#pBusca").value.trim(); $("#pBuscaX").hidden=!BUSCA; desenha(); desenhaLista(); };
+/* busca no painel; se for número e não estiver no painel, procura nos outros dias também */
+let BUSCA_T=0; const buscaPed=()=>{ BUSCA=$("#pBusca").value.trim(); $("#pBuscaX").hidden=!BUSCA; BUSCAX=[]; const n=numBusca(BUSCA); BUSCA_N=0; clearTimeout(BUSCA_T);
+  if(n&&DB.buscarNum&&!PED.some(naBusca)){ BUSCA_N=1; const q=BUSCA; BUSCA_T=setTimeout(async()=>{ let r=[]; try{ r=await DB.buscarNum(n); }catch(e){ console.warn("busca",e); } if(q!==BUSCA) return; BUSCA_N=0; BUSCAX=r.filter(p=>!p.alteracaoDe&&!p.alteraDe); desenha(); },350); }
+  desenha(); desenhaLista(); };
 $("#pBusca").oninput=buscaPed; $("#pBusca").onkeydown=e=>{ if(e.key==="Escape"){ $("#pBusca").value=""; buscaPed(); } };
 $("#pBuscaX").onclick=()=>{ $("#pBusca").value=""; buscaPed(); $("#pBusca").focus(); };
 $("#hData").onchange=carregaHist; $("#hBusca").oninput=desenhaHist; $("#hModo").onchange=desenhaHist;
@@ -1275,8 +1297,11 @@ let CANAL="todos", VMODO="quadro"; try{ CANAL=localStorage.getItem("painel_canal
 const canalDe=p=>p.modo==="entrega"?"entrega":p.modo==="mesa"?"mesa":"balcao";
 const noCanal=p=>CANAL==="todos"||canalDe(p)===CANAL;
 /* 🔎 busca de pedido por nome ou número */
-let BUSCA="";
-const naBusca=p=>{ if(!BUSCA) return true; const q=BUSCA.replace(/^#/,""); if(/^\d+$/.test(q)) return String(p.num)===q||(q.length>=4&&String((p.cliente&&p.cliente.tel)||"").replace(/\D/g,"").includes(q)); return nk((p.cliente&&p.cliente.nome)||"").includes(nk(q))||(p.mesa&&nk("mesa "+p.mesa).includes(nk(q))); };
+let BUSCA="", BUSCAX=[], BUSCA_N=0;
+/* "#1234", "1234", "nº 1234", "pedido 1234" → 1234 */
+const numBusca=q=>{ const t=String(q||"").toLowerCase().replace(/pedido|n[º°o.]|#|\s|-/g,""); return /^\d+$/.test(t)?t.replace(/^0+(?=\d)/,""):""; };
+const naBusca=p=>{ if(!BUSCA) return true; const n=numBusca(BUSCA); if(n) return String(p.num).replace(/^0+(?=\d)/,"")===n||(n.length>=4&&String((p.cliente&&p.cliente.tel)||"").replace(/\D/g,"").includes(n)); const q=nk(BUSCA); return nk((p.cliente&&p.cliente.nome)||"").includes(q)||(p.mesa&&nk("mesa "+p.mesa).includes(q)); };
+const filtro=p=>BUSCA?naBusca(p):noCanal(p); /* buscando, procura em todos os canais */
 const colsV=()=>CANAL==="balcao"||CANAL==="mesa"?COLS.filter(c=>c[0]!=="saiu"):COLS;
 const CANAIS=[["todos","Todos"],["entrega","🛵 Delivery"],["balcao","🏪 Retirada"],["mesa","🍽️ Mesas"]];
 const ST_LB={recebido:["Novo","s-novo"],preparo:["Em preparo","s-prep"],pronto:["Pronto","s-pronto"],saiu:["Saiu p/ entrega","s-saiu"],entregue:["Finalizado","s-fim"],cancelado:["Cancelado","s-canc"]};
@@ -1289,7 +1314,7 @@ function desenhaStt(){ const b=PED.filter(noCanal), n=s=>b.filter(p=>p.status===
 function desenhaChips(){ const at=PED.filter(p=>p.status!=="entregue"&&p.status!=="cancelado");
   $("#chips").innerHTML=CANAIS.map(([k,t])=>{ const n=k==="todos"?at.length:at.filter(p=>canalDe(p)===k).length; return `<button class="chip${CANAL===k?" on":""}" data-canal="${k}">${t}${n?`<em>${n}</em>`:""}</button>`; }).join("");
   $$("[data-vm]").forEach(b=>b.classList.toggle("on",b.dataset.vm===VMODO)); document.body.classList.toggle("vLista",VMODO==="lista"); }
-function desenhaLista(){ if(VMODO!=="lista") return; const l=PED.filter(p=>noCanal(p)&&naBusca(p)).slice().sort((a,b)=>b.criado-a.criado);
+function desenhaLista(){ if(VMODO!=="lista") return; const l=PED.filter(filtro).slice().sort((a,b)=>b.criado-a.criado);
   $("#lista").innerHTML=`<table class="tbl"><thead><tr><th>Pedido</th><th>Canal</th><th>Cliente</th><th>Status</th><th>Tempo</th><th class="r">Total</th><th></th></tr></thead><tbody>${l.map(p=>{ const c=canalDe(p), s=ST_LB[p.status]||[p.status,""], m=min(p), fim=p.status==="entregue"||p.status==="cancelado";
     return `<tr data-ir="${esc(p.id)}" class="${p.status==="recebido"?"rnv":""}"><td><b>#${esc(p.num)}</b></td><td><span class="cnl c-${c}"><i>${CN_LB[c][0]}</i>${CN_LB[c][1]}${c==="mesa"&&p.mesa?" "+esc(p.mesa):""}</span></td><td>${esc(p.cliente.nome)}</td><td><span class="stb ${s[1]}">${s[0]}</span></td><td>${fim?hm(p.criado):m<1?"agora":m+" min"}</td><td class="r"><b>${R(p.total)}</b></td><td class="r"><button class="sm3" data-pr="${esc(p.id)}" title="Imprimir">🖨️</button></td></tr>`; }).join("")||`<tr><td colspan="7" class="vazio">Nenhum pedido hoje${CANAL!=="todos"?" neste canal":""}</td></tr>`}</tbody></table>`; }
 function abreDaLista(id){ const p=PED.find(x=>x.id===id); if(!p) return;
@@ -1415,13 +1440,22 @@ function desenhaImp(err){ $$("[data-icon]").forEach(b=>b.classList.toggle("on",b
 function autoConecta(){ if(IMP.con==="bt") (IMP.btTipo!=="ble"&&navigator.serial?btClassico(false):btConecta(false)).then(()=>desenhaImp()).catch(()=>{}); if(IMP.con==="serial") spPorta(false).catch(()=>{}); }
 
 /* nova versão da impressão: mesma comanda de antes, agora em formato de bobina e sem janela quando possível */
-function recibo(p,via2){ const o=[["c","Lanche Trindade",1,1]]; if(via2) o.push(["c","*** 2ª VIA ***",1]);
-  o.push(["c",`Pedido #${p.num} · ${hm(p.criado)}`],["c",p.modo==="entrega"?"ENTREGA":p.modo==="mesa"?"MESA "+(p.mesa||""):p.ret?"RETIRADA":"BALCÃO",1,1],["hr"]);
-  p.itens.forEach(i=>{ o.push(["r",`${i.q}x ${i.n}`,R(i.p*i.q),1]); (i.det||[]).forEach(d=>o.push(["d",d])); });
-  o.push(["hr"],["r","Subtotal",R(p.subtotal)]); if(p.taxa) o.push(["r","Entrega",R(p.taxa)]); if(p.taxaCartao) o.push(["r","Taxa do cartão",R(p.taxaCartao)]); if(p.desconto) o.push(["r","Desconto","- "+R(p.desconto)]); o.push(["r","TOTAL",R(p.total),1],["t",`Pagamento: ${p.pag}${p.troco?` (troco p/ R$ ${p.troco})`:""}`],...(trocoDe(p)?[["r","LEVAR DE TROCO",R(trocoDe(p)),1]]:[]),["hr"]);
-  o.push(["t",`${p.cliente.nome}${p.cliente.tel?" · "+p.cliente.tel:""}`,1]);
-  if(p.end){ o.push(["t",`${p.end.rua}${p.end.num?", "+p.end.num:""} - ${p.end.bairro}`]); if(p.end.comp) o.push(["t",p.end.comp]); if(p.end.ref) o.push(["t","Ref: "+p.end.ref]); if(p.end.loc) o.push(["t","Localização enviada pelo cliente"]); }
-  if(p.entregador) o.push(["t","Motoboy: "+p.entregador]); if(p.obs) o.push(["hr"],["t","OBS: "+p.obs,1]); return o; }
+function recibo(p,via2){ const o=[]; if(via2) o.push(["c","*** 2ª VIA ***",1]);
+  /* 1) o que o cliente pediu, GRANDE, para a cozinha */
+  p.itens.forEach(i=>{ o.push(["c",`${i.q}x ${i.n}`,1,1]); (i.det||[]).forEach(d=>o.push(["d",d])); });
+  if(p.obs) o.push(["t","OBS: "+p.obs,1]);
+  /* 2) entrega ou retirada */
+  o.push(["hr"],["c",p.modo==="entrega"?"ENTREGA":p.modo==="mesa"?"MESA "+(p.mesa||""):"RETIRADA",1,1],["hr"]);
+  /* 3) número do pedido em destaque (é o que se digita na lupa do painel) */
+  o.push(["c",`PEDIDO #${p.num}`,1,1],["c",`${dataBR(p.dia||hojeISO())} · ${hm(p.criado)}`]);
+  /* 4) cliente, telefone e endereço */
+  o.push(["t","Cliente: "+p.cliente.nome,1]); if(p.cliente.tel) o.push(["t","Tel: "+p.cliente.tel,1]);
+  if(p.end){ o.push(["t",`${p.end.rua}${p.end.num?", "+p.end.num:""} - ${p.end.bairro}`,1]); if(p.end.comp) o.push(["t",p.end.comp]); if(p.end.ref) o.push(["t","Ref: "+p.end.ref]); if(p.end.loc) o.push(["t","Localização enviada pelo cliente"]); }
+  if(p.entregador) o.push(["t","Motoboy: "+p.entregador]);
+  /* 5) valores por último */
+  o.push(["hr"]); p.itens.forEach(i=>o.push(["r",`${i.q}x ${i.n}`,R(i.p*i.q)]));
+  o.push(["r","Subtotal",R(p.subtotal)]); if(p.taxa) o.push(["r","Taxa de entrega",R(p.taxa)]); if(p.taxaCartao) o.push(["r","Taxa do cartão",R(p.taxaCartao)]); if(p.desconto) o.push(["r","Desconto","- "+R(p.desconto)]);
+  o.push(["r","TOTAL",R(p.total),1],["t",`Pagamento: ${p.pag}${p.troco?` (troco p/ R$ ${p.troco})`:""}`,1],...(trocoDe(p)?[["r","LEVAR DE TROCO",R(trocoDe(p)),1]]:[]),["hr"]); return o; }
 function imprimir(p,via2){ try{ DB.atualizar&&p.id&&DB.atualizar(p.id,{"hist.impresso":Date.now()}).catch(()=>{}); }catch(e){}
   imprimeOps(recibo(p,via2),`${via2?"2ª via · ":""}Pedido #${p.num}`); }
 
