@@ -896,6 +896,8 @@ const MENU_VER=3;
     PR("Combo Família",59.99,"fotos/promo-combo-familia.jpg","4 X-Salada + 3 Kikão + 1 refri"),
     PR("Combo Família Turbo",69.99,"fotos/promo-combo-familia-turbo.jpg","3 X-Salada + 3 Kikão + batata frita com bacon e calabresa"),
     PR("Pizza Grande + Refri + Batata",50,"fotos/promo-pizza-refri-batata.jpg","Pizza grande + refrigerante + batata frita",{sab:["Calabresa","Portuguesa","Mussarela","4 Queijos"],sabMax:2}),
+    PR("Combo Prime",85,"fotos/promo-combo-prime.jpg","1 pizza grande + 4 X-Salada + 1 refri 2 L (escolha 1 sabor de pizza)",{sab:["Calabresa","Mussarela","Portuguesa","4 Queijos"],sabMax:1,nv:"2026-12-10-combo-prime"}),
+    PR("Combo Express",66,"fotos/promo-combo-express.jpg","1 pizza média + 3 X-Salada + 1 refri 1,5 L (escolha 1 sabor de pizza)",{sab:["Calabresa","Mussarela","Portuguesa","4 Queijos"],sabMax:1,nv:"2026-12-10-combo-express"}),
     C("Combo 1",20,F(1),"1 X-Salada + batata 180 ml + 1 refri lata"),
     C("Combo 2",30,F(2),"2 X-Salada + 1 Coca-Cola 1 L"),
     C("Combo 3",35,F(3),"3 X-Salada + 1 Regente 1,5 L"),
@@ -1431,10 +1433,15 @@ window.MENU_BASE=JSON.parse(JSON.stringify({ ver:MENU_VER, pratos:PRATOS.map(lim
   config:{ whatsapp:CONFIG.whatsapp, endereco:CONFIG.endereco, feriado_hoje:CONFIG.feriado_hoje, aviso:"", taxaDebito:TAXA_CARTAO["Débito"], taxaCredito:TAXA_CARTAO["Crédito"] } }));
 window.MENU_IMG=Object.fromEntries(PRATOS.map(p=>[p.img,ehUrl(p.img)?new URL(p.img,location.href).href:ART.uri(p.img)]).filter(x=>x[1]));   /* desenhos e fotos para o painel (Editar cardápio) */
 let AVISO="";
+/* pratos novos colocados aqui no código (marcados com "nv") entram também no cardápio já salvo pelo painel,
+   logo depois das promoções; se o dono excluir pelo painel, não voltam mais (ficam em "vistos") */
+function juntaNovos(lista,vistos){ const sa=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim(), vis=new Set(Array.isArray(vistos)?vistos:[]);
+  const novos=((window.MENU_BASE&&MENU_BASE.pratos)||[]).filter(p=>p.nv&&!vis.has(p.nv)&&!lista.some(x=>x&&sa(x.n)===sa(p.n))); if(!novos.length) return lista;
+  const r=lista.slice(); let k=-1; r.forEach((x,i)=>{ if(x&&x.s==="pro") k=i; }); r.splice(k+1,0,...novos.map(p=>JSON.parse(JSON.stringify(p)))); return r; }
 function aplicaMenu(m){ if(!m||typeof m!=="object") return; const A=Array.isArray;
   /* cardápio salvo numa versão antiga (antes das artes de 08/12/2026): vale só para bairros e dados da loja */
   if((+m.ver||0)>=MENU_VER){
-  if(A(m.pratos)&&m.pratos.length) PRATOS=m.pratos.filter(p=>p&&p.n&&!p.oculto).map(limpaP);
+  if(A(m.pratos)&&m.pratos.length) PRATOS=juntaNovos(m.pratos,m.vistos).filter(p=>p&&p.n&&!p.oculto).map(limpaP);
   if(A(m.bebidas)) BEBIDAS=m.bebidas.filter(g=>A(g)&&A(g[1])&&g[1].length);
   if(A(m.sobremesas)) SOBREMESAS=m.sobremesas.filter(g=>A(g)&&A(g[1])&&g[1].length);
   if(A(m.acomp)&&m.acomp.length) ACOMP=m.acomp.filter(a=>a&&a.nome).map((a,i)=>({id:"op"+(i+1),nome:a.nome,itens:a.itens||"",fds:!!a.fds}));

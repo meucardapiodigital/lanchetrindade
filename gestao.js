@@ -281,9 +281,13 @@ function carregaBase() {
   baseP.catch(() => { baseP = null; });
   return baseP;
 }
+function juntaNovos(m, b) { const vis = new Set(m.vistos || []), novos = ((b && b.pratos) || []).filter(p => p.nv && !vis.has(p.nv) && !m.pratos.some(x => x && semAc(x.n).trim() === semAc(p.n).trim()));
+  if (!novos.length) return m; const n = clone(m); let k = -1; n.pratos.forEach((x, i) => { if (x && x.s === "pro") k = i; }); n.pratos.splice(k + 1, 0, ...clone(novos)); return n; }
 function usaMenu(m, salvo) { M = m; SALVO = salvo; PRONTO = true; montaCatalogo(); if (VIEW === "gcard") desenhaCard(); if (VIEW === "gbair") abreBair(true); }
 API.ouvirCardapio(m => {
-  if (m && Array.isArray(m.pratos) && m.pratos.length && (+m.ver || 0) >= MENU_VER) { usaMenu(m, true); return; }
+  if (m && Array.isArray(m.pratos) && m.pratos.length && (+m.ver || 0) >= MENU_VER) { usaMenu(m, true);
+    /* pratos novos do código (ex.: Combo Prime e Combo Express) aparecem aqui também, já disponíveis */
+    carregaBase().then(b => { if (M !== m) return; const n = juntaNovos(m, b); if (n !== m) usaMenu(n, true); }).catch(() => {}); return; }
   if (m && Array.isArray(m.pratos) && m.pratos.length) {   /* versão antiga: cardápio novo + bairros e dados da loja que o dono já salvou */
     carregaBase().then(b => { const n = clone(b); /* bairros: os da versão 3 (08/12/2026) substituem os antigos */n.config = Object.assign({}, n.config, m.config || {}); n.ver = MENU_VER; usaMenu(n, true); })
       .catch(e => { console.warn(e); if (VIEW === "gcard") $("#gcLista").innerHTML = `<div class="vazio">Não consegui abrir o cardápio para editar. Recarregue a página.</div>`; });
@@ -318,7 +322,7 @@ function montaCatalogo() {
 }
 async function salvaMenu(novo, msg) {
   if (naoPronto()) return false;
-  novo.ver = MENU_VER;
+  novo.ver = MENU_VER; if (BASE && BASE.pratos) novo.vistos = [...new Set([...(novo.vistos || []), ...BASE.pratos.filter(p => p.nv).map(p => p.nv)])]; /* o que foi excluído não volta sozinho */
   try { await API.salvarCardapio(novo); usaMenu(novo, true); msg && aviso(msg); return true; }
   catch (e) { console.warn(e); alert(erroTxt(e)); return false; }
 }
