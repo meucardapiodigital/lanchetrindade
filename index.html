@@ -1290,8 +1290,8 @@ $("#send").onclick=()=>{ if(EDITP) return salvaEdicao(); if(!CART.length||!ABERT
   enviaOnline(p,m); };
 /* ======================= pedido online (painel) ======================= */
 let ENVIANDO=false;
-function aviso(t){ const tt=$("#toast"), o=tt.textContent; tt.textContent=t; tt.classList.add("show"); clearTimeout(tt._t); tt._t=setTimeout(()=>{ tt.classList.remove("show"); setTimeout(()=>tt.textContent=o,400); },2600); }
-async function enviaOnline(p,m){ if(ENVIANDO) return; const b=$("#send"), agora=Date.now(), tr=$("#troco").value.trim(), ob=$("#obs").value.trim();
+function aviso(t,ms=2600){ const tt=$("#toast"), o=tt.textContent; tt.textContent=t; tt.classList.add("show"); clearTimeout(tt._t); tt._t=setTimeout(()=>{ tt.classList.remove("show"); setTimeout(()=>tt.textContent=o,400); },ms); }
+async function enviaOnline(p,m){ if(ENVIANDO) return; pedeAviso(); const b=$("#send"), agora=Date.now(), tr=$("#troco").value.trim(), ob=$("#obs").value.trim();
   const pagTxt=(PAG==="Débito"||PAG==="Crédito"?"Cartão de "+PAG.toLowerCase():PAG)+(pctC()?` (+${pctC()}% maquininha = ${brl(taxaC())})`:"");
   const cd=ehCond(), end=MODO==="entrega"?{rua:cd?condTxt(p):(p.rua||p.end), num:cd?"":(p.num||""), bairro:nomeLoc(LOC), comp:cd?"Deixar a portaria liberada":"", ref:p.ref||"", loc:GEO?`https://maps.google.com/?q=${GEO.lat},${GEO.lng}`:""}:null;
   const ped={ loja:LOJA_ID, num:novoNumero(), dia:hojeISO(), criado:agora, status:"recebido", hist:{recebido:agora},
@@ -1335,8 +1335,17 @@ function bipT(){ try{ const a=window._ac=window._ac||new (window.AudioContext||w
 function meusLer(){ let l=lsG(MK); if(!Array.isArray(l)) l=[]; const v=lsG("trindade_pedido"); if(v&&v.id&&!l.some(m=>m.id===v.id)) l.push({id:v.id,num:v.num,t:Date.now()}); lsS("trindade_pedido",null);
   const lim=Date.now()-36*3600e3; return l.filter(m=>m&&m.id&&(m.t||0)>lim).slice(-8); }
 function meusSalva(){ lsS(MK,MEUS.map(({id,num,t,alt,can})=>({id,num,t,alt,can}))); }
-function vigia(m){ if(!TRKW[m.id]) TRKW[m.id]=DB.ouvir(m.id,x=>{ const ant=ULT[m.id]; TRKS[m.id]=x;
-    if(x&&ant&&ant!==x.status){ const st=STATUS[x.status]||STATUS.recebido; aviso(`${st.i} Pedido #${x.num}: ${labS(x,x.status)}`); try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){} bipT(); }
+/* 🔔 avisos no celular quando o status muda (com o cardápio aberto em segundo plano) */
+let SWR=null; try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r=>{ SWR=r; }).catch(()=>{}); }catch(e){}
+function pedeAviso(){ try{ if("Notification" in window&&Notification.permission==="default"){ const r=Notification.requestPermission(); r&&r.catch&&r.catch(()=>{}); } }catch(e){} }
+function notifica(titulo,corpo,id){ try{ if(!("Notification" in window)||Notification.permission!=="granted") return;
+    const o={body:corpo,icon:"logo-trindade.png",badge:"logo-trindade.png",tag:"pedido-"+id,renotify:true,vibrate:[120,60,120],data:{url:location.href.split(/[?#]/)[0]+"?pedido="+encodeURIComponent(id)}};
+    if(SWR&&SWR.showNotification) SWR.showNotification(titulo,o).catch(()=>{}); else new Notification(titulo,o); }catch(e){} }
+function vigia(m){ if(!TRKW[m.id]) TRKW[m.id]=DB.ouvir(m.id,x=>{ if(x&&x.loja&&x.loja!==LOJA_ID) x=null; const ant=ULT[m.id]; TRKS[m.id]=x;
+    if(x&&!m.num&&x.num){ m.num=x.num; meusSalva(); }
+    if(x&&ant&&ant!==x.status){ const st=STATUS[x.status]||STATUS.recebido, ac=x.status==="preparo";
+      aviso(ac?`✅ Pedido #${x.num} aceito! Já está em preparo 👨‍🍳`:`${st.i} Pedido #${x.num}: ${labS(x,x.status)}`,ac?6000:2600); try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){} bipT();
+      if(document.hidden) notifica(ac?`✅ Pedido #${x.num} aceito!`:`${st.i} Pedido #${x.num}: ${labS(x,x.status)}`,ac?"Seu pedido foi aceito e já está em preparo no Lanche Trindade. Toque para acompanhar.":subS(x,x.status),m.id); }
     if(x) ULT[m.id]=x.status; desenhaTrk(); });
   if(m.alt&&!ALTW[m.alt]) ALTW[m.alt]=DB.ouvir(m.alt,a=>{ const ant=ALTS[m.alt]&&ALTS[m.alt].status; ALTS[m.alt]=a;
     if(a&&ant&&ant!==a.status){ if(a.status==="aplicada") aviso(`✅ Alteração do pedido #${m.num} confirmada`); else if(a.status==="recusada") aviso(`⚠️ Não deu para alterar o pedido #${m.num}`); }
@@ -1372,7 +1381,7 @@ function desenhaTrk(){ const bt=$("#trkBtn"), lst=MEUS.slice().reverse().filter(
    <a class="trkz" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(`Olá! Sobre o meu pedido #${x.num} (${x.cliente.nome}).${/^Pix/.test(x.pag||"")?" Segue o comprovante do Pix.":""}`)}">💬 ${/^Pix/.test(x.pag||"")?"Enviar comprovante do Pix no WhatsApp":"Falar com o Lanche Trindade no WhatsApp"}</a>
    <button class="trkz nv" id="trkNovo">🛒 Fazer outro pedido</button>
    ${fim?`<button class="trkrm" data-trem="${TRKSEL}">Tirar este pedido da lista</button>`:""}`; }
-$("#trkBtn").onclick=()=>{ const at=MEUS.slice().reverse().find(m=>ativo(TRKS[m.id])); if(at) TRKSEL=at.id; desenhaTrk(); show("#trk"); };
+$("#trkBtn").onclick=()=>{ pedeAviso(); const at=MEUS.slice().reverse().find(m=>ativo(TRKS[m.id])); if(at) TRKSEL=at.id; desenhaTrk(); show("#trk"); };
 document.addEventListener("click",e=>{ const t=e.target.closest("[data-tsel],[data-tedit],[data-tcan],[data-trem],#trkNovo"); if(!t) return;
   if(t.dataset.tcan){ cancelaPedido(t.dataset.tcan); return; }
   if(t.id==="trkNovo"){ hide(); document.getElementById("s-esp")?.scrollIntoView({behavior:"smooth"}); return; }
@@ -1421,6 +1430,10 @@ async function salvaEdicao(){ if(ENVIANDO||!EDITP) return; const E=EDITP, x=E.x,
     aviso("✏️ Alteração enviada! Abrindo o WhatsApp…"); setTimeout(()=>abreZap(wa(msg)),300); }
   catch(e){ ENVIANDO=false; b.disabled=false; fimEdicao(); hide(); location.href=wa(msg+"\n⚠️ Alteração enviada só pelo WhatsApp (o sistema estava sem conexão)."); } }
 MEUS=meusLer(); meusSalva(); MEUS.forEach(vigia);
+/* link do aviso de "pedido aceito" (index.html?pedido=ID): abre direto o acompanhamento desse pedido, em qualquer celular */
+(()=>{ const id=String(new URLSearchParams(location.search).get("pedido")||"").trim(); if(!/^[A-Za-z0-9_-]{6,64}$/.test(id)) return;
+  let m=MEUS.find(x=>x.id===id); if(!m){ m={id,num:"",t:Date.now()}; MEUS.push(m); MEUS=MEUS.slice(-8); meusSalva(); }
+  vigia(m); lsS("trindade_abrir",id); })();
 (()=>{ const ab=lsG("trindade_abrir"); lsS("trindade_abrir",null); if(ab&&MEUS.some(m=>m.id===ab)){ TRKSEL=ab; show("#trk"); } desenhaTrk(); })();
 /* ---- aberto/fechado e itens esgotados (controlados pelo painel) ---- */
 DB.ouvirLoja(o=>{ const f=o.aberto===false; if(f!==FECHADO_P){ const era=FECHADO_P; FECHADO_P=f; setStatus(...ST_PLAN); if(CUR&&$("#det").classList.contains("show")) (CUR.k==="p"?drawP():drawS()); if(era&&!f) aviso("🟢 Abrimos! Já pode enviar o seu pedido"); } });

@@ -913,6 +913,16 @@ function msgZap(p){ const e=p.end, L=[];
 function enviaZap(p){ const n=entNum(); if(!n){ ZAP_PEND=p; abreEnt("Cadastre o WhatsApp do entregador para enviar o pedido #"+p.num+"."); return; }
   window.open(`https://wa.me/55${n}?text=${encodeURIComponent(msgZap(p))}`,"_blank"); }
 
+/* ---------- aviso de "pedido aceito" para o cliente ----------
+   Ao tocar em "Aceitar e preparar", abre a conversa do cliente com a mensagem e o link do acompanhamento prontos:
+   no WhatsApp do computador (aplicativo) ou, no modo WhatsApp Web, sempre na MESMA janela (não abre aba nova a cada pedido). */
+const linkPedido=p=>new URL("index.html?pedido="+encodeURIComponent(p.id),location.href).href;
+function msgAceito(p){ const nome=String((p.cliente&&p.cliente.nome)||"").trim().split(/\s+/)[0]||"";
+  return [`Olá${nome?", "+nome:""}! 👋`,"",`✅ Seu pedido *#${p.num}* foi *aceito* e já está *em preparo* aqui no ${NOME_LOJA}! 🍔🔥`,"","📲 Acompanhe o status em tempo real pelo cardápio:",linkPedido(p),"","Obrigado pela preferência! 🙏"].join("\n"); }
+function avisaAceito(p){ if(!p||!p.id) return; const nm=String((p.cliente&&p.cliente.nome)||""), tel=String((p.cliente&&p.cliente.tel)||"").replace(/\D/g,"");
+  if(tel.length<10||/\(teste\)/i.test(nm)) return; /* sem telefone (ex.: mesa) ou pedido de teste: não manda */
+  abreZap(tel,msgAceito(p)); toastS(`💬 Aviso de pedido aceito pronto no WhatsApp de ${nm.split(/\s+/)[0]||"cliente"}: é só enviar`,3500); }
+
 /* ---------- ações ---------- */
 /* imprimir(): ver bloco v4 (impressora de bobina) */
 document.addEventListener("click",async e=>{ const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
@@ -920,7 +930,8 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
   if(d.tg){ const n={...OFFP}; if(n[d.tg]) delete n[d.tg]; else n[d.tg]=true; OFFP=n; desenhaItens(); salvaOff(n); return; }
   if(d.pr){ const p=achar(d.pr); p&&imprimir(p,!!d.via2); return; }
   if(d.zap){ const p=achar(d.zap); p&&enviaZap(p); return; }
-  if(d.st){ if(d.st==="cancelado"){ const pc=achar(d.id); if(!confirm(`Cancelar o pedido #${pc?pc.num:""}${pc?" de "+pc.cliente.nome:""}? O cliente verá o pedido como cancelado.`)) return; }
+  if(d.st){ if(d.st==="preparo") avisaAceito(achar(d.id)); /* ✅ aceitou: já abre o aviso para o cliente */
+    if(d.st==="cancelado"){ const pc=achar(d.id); if(!confirm(`Cancelar o pedido #${pc?pc.num:""}${pc?" de "+pc.cliente.nome:""}? O cliente verá o pedido como cancelado.`)) return; }
     b.disabled=true; try{ const pa=achar(d.id), ex=pa&&pa.dia&&pa.dia!==hojeISO()&&pa.dia!==ontemISO()?{dia:hojeISO(),diaOriginal:pa.diaOriginal||pa.dia}:null; /* celular do cliente com data errada: o pedido passa para o dia de hoje e não some */
     await DB.status(d.id,d.st,ex); if(pa){ Object.assign(pa,ex||{},{status:d.st,hist:{...(pa.hist||{}),[d.st]:Date.now()}}); if(!PED.includes(pa)) desenha(); } if(d.st==="entregue"){ const p=achar(d.id); if(p&&p.modo!=="mesa") lancaVenda({...p,status:"entregue"}); } if(d.st==="preparo"){ const p=PED.find(x=>x.id===d.id); if(p&&!p._imp){ p._imp=1; } } }catch(err){ alert(ERRO(err)); b.disabled=false; } return; }
   if(b.id==="bTeste"){ const n=["Ana","Bruno","Carla","Diego"][Math.floor(Math.random()*4)], t=Date.now();
