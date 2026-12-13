@@ -957,7 +957,7 @@ function desenha(){ const CV=colsV(); if(!CV.some(c=>c[0]===ABA)) ABA=CV[0][0]; 
   $("#finS").textContent=`Finalizados hoje (${fin.length})`;
   $("#fin").innerHTML=fin.slice().reverse().map(p=>`<div class="fl"><span>${p.status==="cancelado"?"❌":"✔"} #${esc(p.num)} · ${esc(p.cliente.nome)} · ${R(p.total)}</span><span class="flb">${hm(p.hist&&p.hist[p.status])}<button data-pr="${p.id}" data-via2="1" title="Imprimir de novo">🖨️ Imprimir</button>${p.status!=="cancelado"?`<button data-ed="${p.id}" title="Editar o pedido">✏️ Editar</button>`:""}</span></div>`).join("")||`<div class="vazio">Nenhum ainda</div>`;
   const fat=ok.reduce((a,p)=>a+p.total,0); $("#kQ").textContent=ok.length; $("#kV").textContent=R(fat); $("#kT").textContent=R(ok.length?fat/ok.length:0); $("#kA").textContent=atT.length;
-  $("#dia").textContent=new Date().toLocaleDateString("pt-BR",{timeZone:"America/Manaus",weekday:"long",day:"2-digit",month:"long"}); window.posDesenha&&posDesenha(); }
+  $("#dia").textContent=new Date(Date.now()-VIRADA_H*3600e3).toLocaleDateString("pt-BR",{timeZone:"America/Manaus",weekday:"long",day:"2-digit",month:"long"}); window.posDesenha&&posDesenha(); }
 setInterval(()=>{ $("#clock").textContent=new Date().toLocaleTimeString("pt-BR",{timeZone:"America/Manaus",hour:"2-digit",minute:"2-digit"}); if(PED.length) desenha(); },20000);
 $("#clock").textContent=new Date().toLocaleTimeString("pt-BR",{timeZone:"America/Manaus",hour:"2-digit",minute:"2-digit"});
 
